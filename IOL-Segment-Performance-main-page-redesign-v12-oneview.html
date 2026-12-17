@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IOL Segment Performance · One View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  IOL Segment Performance — the client's v12 design restyled to One View (global.css tokens, Button / Badge / segmented-control / chip patterns, DashboardShell header).
+  Static HTML, no API. Figures: see the handover (real where taken from the Tableau screenshots, otherwise illustrative).
+-->
+<style>
+:root{
+  /* One View — oneview-Frontendcode/src/styles/global.css (copied, not invented) */
+  --navy-dark:#132d5e; --navy-primary:#1b3a78; --navy-medium:#2a4f9f; --accent-blue:#1565C0; --accent-cyan:#0097A7; --accent-gold:#F9A825;
+  --white:#FFFFFF; --bg-light:#F4F6FB; --bg-card:#FFFFFF; --border-light:#DDE3EF;
+  --text-primary:#1A1A2E; --text-secondary:#4A5568; --text-muted:#8A96A8;
+  --success:#2E7D32; --warning:#F57C00; --error:#C62828; --info:#0277BD;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px; --radius-card:14px;
+  --se-blue-pale:#EEF2FB; --se-blue-border:#C0CEEE; --se-badge-bg:#FEF3C7; --se-badge-text:#92400E;
+  --shadow-card:0 2px 8px rgba(27,58,120,0.08); --shadow-elevated:0 4px 20px rgba(27,58,120,0.14);
+  --font-primary:'DM Sans','Inter','Segoe UI',sans-serif; --font-mono:'DM Mono','Consolas','Courier New',monospace;
+  /* Badge.jsx pairs (background / text / border) */
+  --b-success-bg:#E8F5E9; --b-success-bd:#A5D6A7; --b-error-bg:#FFEBEE; --b-error-bd:#FFCDD2; --b-warn-bg:#FFF3E0; --b-warn-bd:#FFCC80;
+  --b-navy-bg:#E8EDF7; --b-navy-bd:#C5D0E8; --b-cyan-bg:#E0F7FA; --b-cyan-bd:#80DEEA;
+  /* names the rest of this file already uses, pointed at the One View tokens */
+  --navy-d:var(--navy-dark); --navy:var(--navy-primary); --navy-m:var(--navy-medium); --blue:var(--accent-blue); --cyan:var(--accent-cyan); --gold:var(--accent-gold);
+  --bg:var(--bg-light); --card:var(--bg-card); --line:var(--border-light); --ink:var(--text-primary); --ink2:var(--text-secondary); --muted:var(--text-muted);
+  --good:var(--success); --good-pale:var(--b-success-bg); --warn:var(--warning); --warn-pale:var(--b-warn-bg); --bad:var(--error); --bad-pale:var(--b-error-bg);
+  --pale:var(--se-blue-pale); --pale-line:var(--se-blue-border); --badge-bg:var(--se-badge-bg); --badge-tx:var(--se-badge-text);
+  --r:var(--radius-md); --rc:var(--radius-card); --shadow:var(--shadow-card); --shadow2:var(--shadow-elevated);
+  --font:var(--font-primary); --mono:var(--font-primary);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.4}
+.ribbon{background:var(--badge-bg);color:var(--badge-tx);text-align:center;font-size:12px;padding:6px 12px;border-bottom:1px solid var(--pale-line)}
+.wrap{max-width:1360px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0;color:var(--navy)}
+.sub{color:var(--muted);font-size:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rc);box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 2px;color:var(--navy)}
+.card .hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:12px;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff}
+.seg.dis button:not(.on){opacity:.55}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 14px;flex-wrap:wrap}
+.tabs a{padding:9px 16px;font-size:13px;color:var(--ink2);border-bottom:2px solid transparent;text-decoration:none}
+.tabs a.on{color:var(--navy);border-color:var(--navy);font-weight:600}
+.tabs a.ext::after{content:" ↗";color:var(--muted)}
+/* period tiles */
+.ptiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:12px}
+.pt{background:#fff;border:1px solid var(--line);border-top:4px solid var(--line);border-radius:var(--rc);padding:12px 16px;cursor:pointer;box-shadow:var(--shadow);transition:box-shadow .15s}
+.pt:hover{box-shadow:var(--shadow2)}
+.pt.on{border-color:var(--navy);border-top-color:var(--navy);box-shadow:var(--shadow2)}
+.pt .nm{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.pt .nm i{font-style:normal;color:var(--navy);font-weight:600}
+.pt .big{display:flex;align-items:baseline;gap:10px;margin:2px 0}
+.pt .big b{font-size:28px;letter-spacing:-.5px}
+.pt .big small{font-size:13px;color:var(--muted)}
+.pt .gr{font-size:13px;font-weight:700}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.pt .meta{font-size:12px;color:var(--ink2);display:flex;justify-content:space-between;margin-top:2px}
+.track{position:relative;height:12px;background:var(--pale);border-radius:6px;margin:10px 0 4px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.track u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+.pt .pace{font-size:12px;border-radius:8px;padding:5px 8px;margin-top:6px}
+.pace.g{background:var(--good-pale);color:var(--good)}.pace.a{background:var(--warn-pale);color:var(--badge-tx)}.pace.r{background:var(--bad-pale);color:var(--bad)}
+/* insights */
+.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.ins{display:flex;gap:9px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--line);background:#fff;font-size:12.5px;line-height:1.35}
+.ins .dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px}
+.ins.bad{background:var(--bad-pale);border-color:var(--bad-pale)}.ins.bad .dot{background:var(--bad)}
+.ins.good{background:var(--good-pale);border-color:var(--good-pale)}.ins.good .dot{background:var(--good)}
+.ins.warn{background:var(--warn-pale);border-color:var(--warn-pale)}.ins.warn .dot{background:var(--warn)}
+.ins .k{display:block;font-weight:700;margin-bottom:1px}
+/* grids */
+.row{display:grid;gap:14px;margin-bottom:14px}
+.r75{grid-template-columns:1.3fr 1fr}.r75b{grid-template-columns:1fr 1.2fr}.r2{grid-template-columns:1fr 1fr}.ctabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px 0 10px}.ctabs button{border:0;background:none;font:inherit;font-size:13px;color:var(--ink2);padding:7px 16px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}.ctabs button.on{color:var(--navy);font-weight:700;border-bottom-color:var(--navy)}.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.r3{grid-template-columns:1fr 1fr 1fr}
+svg text{font-family:var(--font)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+/* flow summary */
+.sumrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.sbox{border-radius:var(--r);padding:8px 12px;font-size:12px}
+.sbox b{display:block;font-size:17px}
+.sbox.g{background:var(--good-pale);color:var(--good)}.sbox.r{background:var(--bad-pale);color:var(--bad)}.sbox.n{background:var(--pale);color:var(--navy)}
+/* ahead / behind */
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.fc{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:6px 10px;cursor:pointer;font-size:12px;color:var(--ink2);text-align:left}
+.fc b{display:block;font-size:14px;margin-top:1px}
+.fc.on{border-color:var(--navy);background:var(--pale);box-shadow:var(--shadow)}
+.fc i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.dv{display:grid;grid-template-columns:150px 1fr 44px 56px;gap:8px;align-items:center;font-size:12px}
+.dvh{color:var(--muted);font-size:11px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.dvr{padding:3px 0;border-bottom:1px solid var(--pale)}
+.dvr:hover{background:var(--pale)}
+.dvr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:12px}
+.dvr .n i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.dvr .c{position:relative;height:18px}
+.dvr .c::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--muted)}
+.dvr .bar{position:absolute;top:2px;height:14px;border-radius:3px}
+.dvr .bar.l{background:var(--warn);right:50%}.dvr .bar.l.deep{background:var(--bad)}
+.dvr .bar.r{background:var(--blue);left:50%}
+.dvr .v{position:absolute;top:1px;font-family:var(--mono);font-size:11px;line-height:16px}
+.dvr .p{text-align:right;font-family:var(--mono);font-size:11.5px}
+.divl{grid-column:1/-1;font-size:11px;color:var(--muted);padding:6px 0 2px;display:flex;gap:8px;align-items:center}
+.divl::after{content:"";flex:1;height:1px;background:var(--line)}
+.gchip{display:inline-block;text-align:center;font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.gchip.u{background:var(--good-pale);color:var(--good)}.gchip.d{background:var(--bad-pale);color:var(--bad)}
+.more{display:inline-block;margin-top:8px;font-size:12px;color:var(--blue);text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font-family:inherit}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:2px 0 0 158px;margin-right:108px}
+/* treemap */
+#tm{position:relative;width:100%;height:380px;border-radius:var(--r);overflow:hidden;background:var(--pale)}
+.tmf{position:absolute;border-radius:6px;background:rgba(19,45,94,.06)}
+.tmf>em{position:absolute;left:6px;top:2px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;font-style:normal;font-size:10.5px;font-weight:700;color:var(--navy);letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+.tmt{position:absolute;border-radius:4px;padding:4px 6px;overflow:hidden;cursor:pointer;line-height:1.2;border:1px solid rgba(255,255,255,.7)}
+.tmt:hover{outline:2px solid var(--navy);z-index:2}
+.tmt b{display:block;font-size:11.5px}
+.tmt span{font-size:11px}
+.scale{display:flex;align-items:center;gap:0;margin-top:8px;font-size:11px;color:var(--ink2)}
+.scale i{display:block;width:44px;height:10px}
+.scale span{margin:0 6px}
+/* top customers */
+.tc{display:grid;grid-template-columns:1fr 104px;gap:6px;align-items:center;margin:5px 0;font-size:12px}
+.tc .n{position:relative;height:22px;background:var(--pale);border-radius:5px;overflow:hidden}
+.tc .n i{position:absolute;left:0;top:0;bottom:0;background:var(--pale-line);border-radius:5px}
+.tc .n span{position:absolute;left:8px;top:0;line-height:22px;white-space:nowrap;font-weight:600;font-size:11.5px;color:var(--navy-d)}
+.tc b{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap}
+.sect{font-size:12px;font-weight:700;color:var(--ink2);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.4px}
+/* additions v3.1 */
+.live{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;color:var(--ink2)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-pale)}
+.topr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pace.n{background:var(--pale);color:var(--navy)}
+.tagv{display:inline-block;font-style:normal;font-size:10.5px;font-weight:600;border-radius:999px;padding:0 7px;margin-left:4px;background:var(--pale);color:var(--navy)}
+.tagv.r{background:var(--bad-pale);color:var(--bad)}.tagv.a{background:var(--warn-pale);color:var(--badge-tx)}.tagv.b{background:var(--pale);color:var(--blue)}
+.fl li em{display:block;font-style:normal;font-size:11px;color:var(--muted);white-space:normal}
+.tot2{font-size:22px;font-weight:700;margin:4px 0 2px}.tot2 small{font-size:12px;font-weight:500;color:var(--muted)}
+.stk{display:flex;height:16px;border-radius:5px;overflow:hidden;margin:4px 0 2px}
+.stk span{display:block;height:100%}
+.stkl{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--ink2);margin-bottom:4px}
+.stkl span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+.sup{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.sup em{grid-column:1/-1;font-style:normal;font-size:11px;color:var(--muted)}
+.sup strong{font-family:var(--mono);font-size:12px}
+.chipx{font-style:normal;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chipx.r{background:var(--bad-pale);color:var(--bad)}.chipx.a{background:var(--warn-pale);color:var(--badge-tx)}.chipx.b{background:var(--pale);color:var(--blue)}
+.prog{height:10px;border-radius:5px;background:var(--pale);margin:6px 0 4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--navy)}
+.srcnote{font-size:10.5px;color:var(--muted);margin-top:8px}
+.fl h2{font-size:14px;margin:0 0 2px;color:var(--navy)}.fl .hint{font-size:12px;color:var(--muted);margin:0 0 8px}
+h2[data-note]{cursor:help;text-decoration:underline dotted var(--pale-line);text-underline-offset:4px}
+h2[data-note]::after{content:" ⓘ";font-size:11px;color:var(--muted)}
+#tip{position:fixed;z-index:50;max-width:380px;background:var(--navy-d);color:#fff;font-size:12px;line-height:1.45;border-radius:8px;padding:9px 12px;box-shadow:var(--shadow2);pointer-events:none;display:none}
+#tip b{color:var(--gold)}
+/* focus lists */
+.focus{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.fl h3{font-size:13px;margin:0;display:flex;align-items:center;gap:8px}
+.fl .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.fl .tag.r{background:var(--bad-pale);color:var(--bad)}.fl .tag.a{background:var(--warn-pale);color:var(--badge-tx)}.fl .tag.g{background:var(--good-pale);color:var(--good)}.fl .tag.b{background:var(--pale);color:var(--blue)}
+.fl .tot{font-size:22px;font-weight:700;margin:6px 0 2px}
+.fl ul{list-style:none;margin:8px 0 0;padding:0}
+.fl li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.fl li span:first-child{min-width:0}
+.fl li em{display:block;font-style:normal;font-size:11px;color:var(--muted);white-space:normal}
+.fl li strong{white-space:nowrap;font-family:var(--mono);font-size:12px}
+.fl .more{display:block}
+.note{font-size:11px;color:var(--muted);margin-top:12px;text-align:center}
+.h3{font-size:15px;color:var(--navy);margin:18px 0 8px}
+@media (max-width:1100px){.r75,.r75b,.r2,.r3,.ptiles{grid-template-columns:1fr}.insights,.focus{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.insights,.focus{grid-template-columns:1fr}.wrap{padding:12px}}
+
+/* ===================== v4: hero, wow ===================== */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-60px,40px) scale(1.15)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes ring{from{stroke-dashoffset:182.21}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,50,.55)}100%{box-shadow:0 0 0 9px rgba(46,125,50,0)}}
+@keyframes shine{from{background-position:-200% 0}to{background-position:200% 0}}
+body.static *{animation:none!important;transition:none!important}
+.hero{background:linear-gradient(135deg,#132D5E 0%,#1B3A78 55%,#2A4F9F 100%);border-radius:18px;padding:18px 20px 20px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow2);margin-bottom:12px}
+.hero::before{content:"";position:absolute;right:-120px;top:-220px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(0,151,167,.38),transparent 62%);animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+.hero::after{content:"";position:absolute;left:-160px;bottom:-260px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(249,168,37,.16),transparent 60%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero h1{color:#fff;font-size:22px}
+.hero .sub{color:rgba(255,255,255,.72)}
+.hero .headline{margin:10px 0 14px;font-size:15px;color:#fff;max-width:820px;line-height:1.45}
+.hero .headline b{color:var(--gold)}
+.hero .live,.hero .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+.hero .chip b{color:#fff}
+.hero .live i{animation:pulse 1.8s infinite}
+.hero .seg{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.hero .seg button{background:transparent;color:rgba(255,255,255,.8)}.hero .seg button.on{background:#fff;color:var(--navy)}
+.hero .ptiles{margin:0}
+.hero .pt{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-top:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);color:#fff;box-shadow:none;transition:transform .2s,background .2s,box-shadow .2s}
+.hero .pt:hover{transform:translateY(-3px);background:rgba(255,255,255,.14)}
+.hero .pt.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.7);box-shadow:0 8px 28px rgba(0,0,0,.28);transform:translateY(-3px)}
+.hero .pt .nm{color:rgba(255,255,255,.7)}.hero .pt .nm i{color:var(--gold)}
+.hero .mid{display:flex;align-items:center;gap:14px;margin:6px 0 2px}
+.hero .ring{width:84px;height:84px;flex:none}
+.hero .num{min-width:0}
+.hero .num b{font-size:27px;letter-spacing:-.5px;display:block;line-height:1.1}
+.hero .num .gr{font-size:13px;font-weight:700;margin-right:8px}
+.hero .gr.up{color:#A5D6A7}.hero .gr.dn{color:#FFCDD2}
+.hero .num small{font-size:12px;color:rgba(255,255,255,.7)}
+.hero .spark{width:100%;height:38px;display:block;margin:2px 0 4px}
+.hero .meta{color:rgba(255,255,255,.85);font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.hero .pace{background:rgba(255,255,255,.1);color:#fff;border-radius:8px;padding:5px 9px 5px 22px;margin-top:6px;font-size:12px;position:relative}
+.hero .pace::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%}
+.hero .pace.g::before{background:#1b3a78;box-shadow:0 0 0 3px rgba(46,125,50,.35)}.hero .pace.a::before{background:#F57C00;box-shadow:0 0 0 3px rgba(245,124,0,.35)}.hero .pace.r::before{background:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.4)}.hero .pace.n::before{background:#0097A7;box-shadow:0 0 0 3px rgba(0,151,167,.35)}
+.hero .pace b{color:var(--gold)}
+/* panes and entrances */
+.pane{display:none}.pane.on{display:block}
+.pane.on>*{animation:fadeUp .6s both}
+.pane.on>*:nth-child(2){animation-delay:.08s}.pane.on>*:nth-child(3){animation-delay:.16s}.pane.on>*:nth-child(4){animation-delay:.24s}.pane.on>*:nth-child(5){animation-delay:.32s}.pane.on>*:nth-child(6){animation-delay:.4s}
+.card{transition:transform .2s,box-shadow .2s}.card:hover{box-shadow:var(--shadow2)}
+.tabs a{cursor:pointer;transition:color .15s}.tabs a:hover{color:var(--navy)}
+.ins{position:relative;overflow:hidden;transition:transform .2s;animation:fadeUp .6s both}.ins:hover{transform:translateY(-2px)}
+.ins:nth-child(2){animation-delay:.1s}.ins:nth-child(3){animation-delay:.2s}.ins:nth-child(4){animation-delay:.3s}
+.ins::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--muted)}
+.ins.bad::before{background:var(--bad)}.ins.warn::before{background:var(--warn)}.ins.good::before{background:var(--good)}
+.dvr .bar.l{transform-origin:right;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}.dvr .bar.r{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.dvr:hover .bar{filter:brightness(1.1)}
+.tmt{animation:pop .5s both;transition:transform .15s}.tmt:hover{transform:scale(1.03);z-index:3}
+/* levers */
+.levers{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 14px}
+.lv{background:#fff;border:1px solid var(--line);border-radius:var(--rc);padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.lv:hover{transform:translateY(-4px);box-shadow:var(--shadow2)}
+.lv::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c,var(--navy))}
+.lv .k{font-size:12px;color:var(--muted);margin-bottom:2px}
+.lv .v{font-size:28px;font-weight:700;letter-spacing:-.5px;color:var(--ink)}
+.lv .v small{font-size:13px;font-weight:600;color:var(--muted)}
+.lv .d{font-size:12px;margin:2px 0 6px;font-weight:600}
+.lv svg{display:block;width:100%;height:46px}
+.lv .go{position:absolute;right:12px;top:12px;font-size:12px;color:var(--blue);opacity:0;transition:opacity .2s}.lv:hover .go{opacity:1}
+/* focus tabs */
+.ftabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.ftabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-size:12px;color:var(--ink2);cursor:pointer;transition:all .15s}
+.ftabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fr{display:grid;grid-template-columns:28px 1fr 190px 86px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);animation:fadeUp .45s both}
+.fr .rk{width:24px;height:24px;border-radius:50%;background:var(--pale);color:var(--navy);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.fr .nm{font-weight:600;font-size:13px}.fr .sb{font-size:11.5px;color:var(--muted);margin-top:1px}
+.fr .bb{height:10px;border-radius:5px;background:var(--pale);overflow:hidden}.fr .bb i{display:block;height:100%;border-radius:5px;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.fr strong{font-family:var(--mono);font-size:13px;text-align:right}
+.soon{padding:60px 20px;text-align:center;color:var(--muted)}
+.fun{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.fun .st{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;font-size:12.5px}
+.fun .st i{display:block;height:26px;border-radius:6px;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:1100px){.levers{grid-template-columns:1fr 1fr}.fr{grid-template-columns:28px 1fr 86px}.fr .bb{display:none}.hero .pt{margin-bottom:0}}
+@media (max-width:640px){.levers{grid-template-columns:1fr}}
+
+/* ===== sub pages ===== */
+.phead{display:flex;gap:14px;align-items:flex-start;margin:0 0 12px}
+.phead .back{flex:none;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:6px 12px;font-size:12.5px;color:var(--navy);cursor:pointer;margin-top:2px;transition:all .15s}
+.phead .back:hover{background:var(--navy);color:#fff}
+.phead .p2{margin:0;font-size:20px;color:var(--navy)}.phead .q{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.insights.i3{grid-template-columns:repeat(3,1fr)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:5px 12px;font:inherit;font-size:12px;color:var(--ink2);cursor:pointer}.btn:hover{border-color:var(--navy);color:var(--navy)}
+.srch{border:1px solid var(--line);border-radius:var(--r);padding:5px 12px;font:inherit;font-size:12px;min-width:190px}
+.tg{font-size:12px;color:var(--ink2);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.bt,.btr{display:grid;grid-template-columns:minmax(190px,1.7fr) 84px 1.5fr 84px 84px 1.1fr;gap:10px;align-items:center;font-size:12.5px}
+.bth{color:var(--muted);font-size:11px;padding:0 8px 6px;border-bottom:1px solid var(--line)}
+.bth .r,.btr .r{text-align:right}
+.btr{padding:6px 8px;border-bottom:1px solid var(--pale);cursor:default;animation:fadeUp .35s both}
+.btr.f{background:var(--pale);font-weight:700;color:var(--navy);cursor:pointer}.btr.g{font-weight:600;cursor:pointer}
+.btr:hover{background:#F4F6FB}.btr.f:hover{background:#E4EBF8}
+.btr .nm{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btr .car{display:inline-block;width:12px;color:var(--muted);transition:transform .2s;font-size:10px}.btr.open .car{transform:rotate(90deg)}
+.btr .mono{font-family:var(--mono);font-size:12px}
+.pb{position:relative;height:14px;background:var(--pale);border-radius:4px}.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transform-origin:left;animation:grow .8s both}.pb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+.pb span{position:absolute;left:6px;top:0;line-height:14px;font-size:10.5px;font-weight:700;color:#fff;mix-blend-mode:normal;text-shadow:0 0 2px rgba(0,0,0,.35)}
+.ab{display:block;height:8px;background:var(--pale);border-radius:4px;position:relative}.ab i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--navy-m)}
+.ml{display:flex;flex-direction:column}
+.mr{border-top:1px solid var(--line);animation:fadeUp .4s both}
+.mr .row1{display:grid;grid-template-columns:28px minmax(180px,1.3fr) 1.4fr 110px 20px;gap:12px;align-items:center;padding:10px 4px;cursor:pointer}
+.mr .row1:hover{background:#F4F6FB}
+.mr .rk{width:24px;height:24px;border-radius:50%;background:var(--pale);color:var(--navy);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.mr .nm{font-weight:600;font-size:13px}.mr .sb{font-size:11.5px;color:var(--muted);margin-top:1px}
+.mr .bb{height:12px;border-radius:6px;background:var(--pale);overflow:hidden}.mr .bb i{display:block;height:100%;border-radius:6px;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+.mr strong{font-family:var(--mono);font-size:13px;text-align:right}
+.mr .car{color:var(--muted);transition:transform .2s;font-size:11px}.mr.open .car{transform:rotate(90deg)}
+.mr .det{display:none;padding:2px 4px 12px 44px}.mr.open .det{display:block}
+.dl2{display:grid;grid-template-columns:1.4fr 70px 70px 1fr 70px;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line);align-items:center}
+.dl2.h{color:var(--muted);font-size:11px}.dl2 .r{text-align:right;font-family:var(--mono)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.mrow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin:0 0 12px}
+.mk{background:var(--pale);border-radius:var(--r);padding:10px 12px}.mk b{display:block;font-size:20px;color:var(--navy)}.mk span{font-size:11.5px;color:var(--ink2)}
+.asp{background:#fff}.asp h2{font-size:14px}
+.cs{display:grid;grid-template-columns:1fr 62px 62px 1.2fr 70px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.cs .r{text-align:right;font-family:var(--mono);font-size:12px}
+.tm2{display:grid;grid-template-columns:1.3fr 60px 70px 70px 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.tm2.h{border-top:0;color:var(--muted);font-size:11px}.tm2 .r{text-align:right;font-family:var(--mono)}
+.no{display:grid;grid-template-columns:1.4fr 1.3fr 1fr 80px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+@media (max-width:1100px){.insights.i3,.mrow{grid-template-columns:1fr}.bt,.btr{grid-template-columns:1.6fr 70px 1.2fr}.bt>*:nth-child(n+4),.btr>*:nth-child(n+4){display:none}.mr .row1{grid-template-columns:28px 1fr 100px}.mr .row1 .bb,.mr .row1 .car{display:none}}
+
+body{font-variant-numeric:tabular-nums}
+.mast{background:#132D5E;color:white}
+.inside,.wrap{max-width:1480px;margin:auto;padding:0 3vw}
+.inside{height:55px;display:flex;align-items:center;gap:10px}
+.inside strong{font-size:20px;letter-spacing:-.7px}
+.division{border-left:1px solid #ffffff50;padding-left:18px;margin-left:8px;color:#DDE3EF}
+.inside small{margin-left:auto;color:#DDE3EF;border:1px solid #ffffff44;border-radius:18px;padding:4px 12px}
+.top{margin:21px 0 10px}
+h1{font-size:26px;letter-spacing:-.8px}
+.scope{position:relative;font-size:13px;color:#4A5568}
+summary{cursor:pointer}
+.scope div{position:absolute;right:0;top:25px;z-index:10;padding:16px;background:white;box-shadow:0 8px 22px #2343;width:min(310px,90vw);border-radius:10px}
+.tabs a.ext::after{content:none}.tabs{flex-wrap:nowrap;overflow:auto;margin-bottom:18px;white-space:nowrap;gap:20px}
+.tabs a{padding:10px 3px;color:#4A5568}
+.tabs a.on{border-color:#1b3a78}
+.period{background:white;border:1px solid var(--line);border-radius:12px;text-align:left;font:inherit;cursor:pointer;padding:14px 18px;color:var(--ink);box-shadow:var(--shadow)}
+.period:hover{border-color:#1B3A78}
+.period[aria-pressed=true]{box-shadow:inset 0 0 0 1px #1B3A78;border-color:#1B3A78;background:#EEF2FB}
+.pair{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.period .pair{color:var(--muted);font-size:12px}
+.period strong{color:var(--ink);font-size:14px}
+.period small{font-size:12px}
+.amount{font-size:26px;letter-spacing:-.7px;font-weight:bold;display:inline-block;margin:5px 9px 0 0}
+.gain{font-size:12px;color:#1b3a78;font-weight:600;white-space:nowrap}
+.rail,.mix{display:block;height:6px;background:#DDE3EF;position:relative;border-radius:8px;margin:10px 0 6px}
+.rail i,.rail u,.mix i{position:absolute;background:#2A4F9F;height:100%;border-radius:inherit}
+.rail u{width:2px;height:12px;top:-3px;background:#1A1A2E}
+[aria-pressed=true] .rail i,.mix i{background:#1b3a78}
+#headline{display:flex;gap:8px 24px;flex-wrap:wrap;color:#4A5568;margin:14px 0 18px;font-size:13px}
+#headline b{color:#1B3A78}
+.r75b{grid-template-columns:1fr 1.07fr;align-items:start}
+.card{padding:20px}
+.card h2{font-size:17px;letter-spacing:-.3px;line-height:1.35}
+.card .hint{font-size:13px;margin:5px 0 14px}
+#sum{display:grid;grid-template-columns:repeat(3,1fr);margin:3px 0 20px;padding:16px 0;background:#F4F6FB;border-radius:10px}
+#sum>div{padding-left:1.1vw;border-left:1px solid var(--line);color:#4A5568;font-size:13px}
+#sum>div:first-child{border:0}
+#sum strong{display:block;font-size:clamp(18px,1.55vw,24px);margin:4px 0;letter-spacing:-.6px}
+#sum small{font-size:12px}
+.seg{border-radius:8px}
+.seg button{padding:7px 12px}
+.driver{display:grid;grid-template-columns:27% 1fr 15%;align-items:center;font-size:13px}
+.driver>div{height:43px;background:linear-gradient(90deg,transparent calc(50% - .5px),#8A96A8 calc(50% - .5px),#8A96A8 calc(50% + .5px),transparent calc(50% + .5px));position:relative}
+.driver i{position:absolute;top:14px;height:15px;border-radius:3px}
+.driver>:last-child{text-align:right}
+.driverhead{font-size:12px;color:var(--muted);margin-top:17px;border-bottom:1px solid var(--line);padding-bottom:7px}
+.driverhead div{display:flex;justify-content:space-between;height:auto;background:none}
+.driverhead div span{position:absolute;left:50%;transform:translateX(-50%)}
+.totals{padding:12px 0;border-block:1px solid var(--line);font-weight:bold;font-size:13px;text-align:center}
+.totals span{margin:0 10px;color:#4A5568}
+#next{margin-top:18px;font-size:13px;line-height:1.6;color:#4A5568}
+#next button{font:inherit;color:#1565C0;font-weight:bold;border:none;background:none;cursor:pointer;padding:10px 14px 0 0}
+#next button:hover{text-decoration:underline}
+.mix{height:24px;background:#1565C0;overflow:hidden}
+.mix i{right:0;border-radius:0}
+#water,#dvwrap{overflow:auto}
+#water svg{min-width:525px}
+hr{border:none;border-top:1px solid var(--line)}
+.dvr{padding:5px 0}
+#focuscard{scroll-margin:14px}
+@media(max-width:1150px){.r75b{grid-template-columns:100%}.ptiles{grid-template-columns:repeat(3,1fr)}#sum>div{padding-left:2vw}}
+@media(max-width:820px){.period{padding:11px}.period small,.period .pair:last-child span:last-child{display:none}.amount{font-size:20px}.gain{display:block}.ptiles{gap:6px}.card{padding:14px}.scope div{left:0}.top{gap:5px}.card{overflow:auto}.division{display:none}}
+@media(max-width:600px){.wrap{padding:0 10px}.top{margin:14px 0 6px}h1{font-size:21px}.period{padding:10px 6px}.period strong{font-size:12px}.period .pair:last-child{font-size:10px}.amount{font-size:clamp(13px,4.1vw,19px);margin-right:0}.gain{font-size:11px}#headline{font-size:12px;gap:4px 10px}#sum>div,#sum small{font-size:10px}#sum strong{font-size:clamp(12px,3.6vw,17px)}.driver{font-size:11px;grid-template-columns:30% 1fr 14%}.totals{font-size:11px}.totals span{margin:0 3px}.seg button{font-size:11px;padding:8px 6px}.dv{min-width:470px}.inside small{font-size:11px}.card h2{font-size:16px}.ftabs button{white-space:normal}.r2,.r75,.focus,.levers,.insights.i3{grid-template-columns:minmax(0,1fr)}.pane{overflow-wrap:anywhere}.phead{flex-wrap:wrap}}
+
+.mast{background:#1b3a78}.inside{height:50px}.wrap,.inside{max-width:1540px;padding-inline:3.5vw}
+.top{margin:20px 0 9px}h1{color:var(--navy);font-weight:750}
+.tabs{gap:28px;margin-bottom:20px}.tabs a{padding:9px 0 12px;font-size:14px}.tabs a.on{border-bottom:3px solid #1b3a78}
+button{font:inherit;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #1565C0;outline-offset:2px}
+.sectionHead,.overviewHead{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px;gap:8px;flex-wrap:wrap}
+.sectionHead h2,.overviewHead h2,.h3{margin:0;color:#1B3A78;font-size:19px;letter-spacing:-.45px}
+#ptiles,.seg{display:inline-flex;background:#E8EDF7;border:0;border-radius:10px;padding:4px;gap:2px;max-width:100%;overflow:auto}
+#ptiles .period,.seg button{font-size:12px;background:none;color:#4A5568;box-shadow:none;border:0;padding:7px 14px;border-radius:7px;white-space:nowrap}
+#ptiles .period[aria-pressed=true],.seg button.on{color:white;background:#1b3a78;box-shadow:0 2px 4px #1b3a7822}
+#score,#regional,.r75b{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+.bluePanel,.scenario,#priorities article,.card,#tasks{background:white;border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:var(--shadow);min-width:0}
+.bluePanel{background:#1b3a78;color:#DDE3EF;position:relative;overflow:hidden;padding:28px 32px;display:flex;flex-direction:column;justify-content:center;font-size:13px;border:0}
+.bluePanel>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#C0CEEE;opacity:.14;fill:none;pointer-events:none}
+.bluePanel>div{position:relative}.sales{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.sales>div+div{border-left:1px solid #ffffff40;padding-left:2.5vw}
+.eyebrow,.tagline,.task small{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:1.05px}
+.big{font-size:clamp(32px,3.1vw,52px);letter-spacing:-1.6px;color:white;line-height:1.22;margin:6px 0 10px;font-weight:bold}
+.big small{font-size:.57em;letter-spacing:-.6px}
+.lift{background:#ffffff20;color:white;border-radius:6px;padding:5px 8px;margin-right:5px}
+.track{height:8px;border-radius:10px;background:#ffffff38;margin:26px 0 10px}
+.track i,.track b{display:block;height:100%;border-radius:10px;background:#C0CEEE}.track b{position:absolute;top:-5px;height:18px;width:3px;background:white}
+.scenario{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.scenario h3,.tagline,.tip6{display:flex;align-items:center;gap:9px;margin:0;color:var(--navy)}
+.scenario button,.sectionHead button,#priorities button,.link6{border:0;background:none;color:var(--navy);font-size:13px;padding:0;font-weight:600}
+.scenario button:hover,.sectionHead button:hover,#priorities button:hover,.link6:hover{text-decoration:underline}
+#result strong{font-size:29px;letter-spacing:-1px;color:var(--navy);margin-right:7px}
+#result b{background:#EEF2FB;color:var(--navy);font-size:12px;display:inline-block;padding:4px 8px;border-radius:6px}
+#result div,.scenario label,#priorities p,#tasks p,.task label{font-size:13px;line-height:1.5;color:#4A5568}
+.scenario label{display:flex;justify-content:space-between;gap:4px;margin-top:6px}.scenario label b{color:var(--navy)}
+input,progress{accent-color:#1b3a78}#pace{width:100%;cursor:pointer;margin:1px 0}
+#priorities{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+#priorities article{display:flex;flex-direction:column;padding:17px 20px}
+.tagline svg,.tip6 svg{background:#EEF2FB;box-sizing:content-box;padding:7px;border-radius:10px;flex:none}
+#priorities h3{margin:10px 0 0;letter-spacing:-.4px;font-size:18px}
+#priorities p{margin:5px 0 12px}#priorities button{margin-top:auto;text-align:left}#priorities button span{float:right;font-size:16px;line-height:1}
+.r75b{grid-template-columns:1fr 1.08fr;align-items:stretch;margin-bottom:18px}
+.card h2{font-size:17px;line-height:1.4}.card .hint{line-height:1.5}
+#sum{background:#EEF2FB}#next{border-radius:10px;background:#F4F6FB;padding:14px}#next button{color:var(--navy);font-size:12px}
+.driver>div{height:46px}.driverhead>div{height:auto}.driver i{top:16px}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.fc{flex:auto;border-radius:9px}.fc.on,.ftabs button.on{background:#EEF2FB;color:var(--navy);border-color:#1b3a78}
+.dvr{padding:6px 0}.dv{grid-template-columns:minmax(130px,30%) 1fr 45px 52px}.dvr .n{white-space:normal}.dvr .bar.r{background:var(--navy)}
+.gchip.u,.up{color:#1b3a78}.gchip.u{background:#EEF2FB}
+.key{display:flex;gap:16px;color:#4A5568;font-size:13px;margin:10px 0}.key span:before{content:"";display:inline-block;background:var(--dot);width:10px;height:10px;margin-right:7px;border-radius:3px}
+.donut{display:flex;align-items:center;justify-content:space-evenly;gap:16px;margin:22px 0;flex-wrap:wrap}
+.donut svg{width:46%;min-width:145px;max-width:220px;fill:#1b3a78;text-anchor:middle}.donut .key{flex-direction:column}.key b{display:block;margin:3px 0 0 17px;color:var(--navy)}
+.phead{align-items:center;margin:22px 0 15px}.phead .p2{font-size:23px}.phead .back{order:2;margin-left:auto}
+.tip6{margin-bottom:16px;font-size:14px;background:#1b3a78;color:white;border-radius:14px;padding:14px 18px}.tip6 svg{background:#ffffff1c}
+.insights .ins{background:white;border:1px solid var(--line);border-radius:13px;font-size:13px;padding:16px 18px;color:#4A5568;line-height:1.55}.ins .k{color:#1A1A2E;font-size:15px;margin-bottom:4px}.ins.good::before{background:#1b3a78}
+.btr,.mr .row1,.no,.tm2,.fr{padding-block:11px;font-size:13px}
+.btr:hover,.no:hover,.tm2:hover,.fr:hover,.mr .row1:hover{background:#EEF2FB}
+.btn,.srch,.ftabs button{border-radius:9px;padding:8px 12px}.btn:hover,.ftabs button:hover{background:#EEF2FB;color:#1b3a78}
+#teamList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#teamList button{text-align:left;border:1px solid var(--line);background:#F4F6FB;border-radius:12px;padding:16px;color:var(--navy);display:grid;gap:5px}#teamList button:hover,#teamList button:focus{border-color:var(--navy)}progress{width:100%}
+.card+.card,#tasks,.h3{margin-block:14px}.row>.card,.focus>.card,#regional>.card{margin-block:0}
+#tasks h3{margin:0;color:var(--navy)}.task{display:flex;align-items:center;gap:15px;padding:14px 0;border-top:1px solid var(--line)}.task input{height:19px;width:19px;flex:none}.task label{flex:1;cursor:pointer}.task strong{display:block;color:var(--navy);font-size:15px}.task input:checked+label strong{text-decoration:line-through}
+.focus{grid-template-columns:repeat(2,minmax(0,1fr))}.fl #outlook{max-height:275px}
+.lv{border-radius:14px}.note{padding:18px 0}.card:has(#team) #team,.card:has(#notord) #notord{overflow:auto}
+@media(max-width:1200px){.r75b{grid-template-columns:100%}#score,#regional{grid-template-columns:1.3fr 1fr}.bluePanel{padding:22px}.sales{gap:10px}.sales>div+div{padding-left:14px}.bluePanel{font-size:12px}.big{font-size:32px}.lift{display:inline-block}.tabs{gap:19px}}
+@media(max-width:950px){#score,#regional{grid-template-columns:100%}#priorities{gap:8px}#priorities article{padding:14px}.sales{grid-template-columns:1fr 1fr}.donut svg{max-width:180px}.scenario{gap:9px}.tm2{min-width:540px}.no{min-width:510px}#calls{overflow:auto}}
+@media(max-width:730px){.wrap,.inside{padding-inline:14px}#priorities,#teamList,.focus{grid-template-columns:100%}.bluePanel,.card,.scenario,#tasks{padding:16px}.sales>div+div{padding-left:10px}.eyebrow{font-size:10px;letter-spacing:.4px}.big{font-size:clamp(22px,6vw,32px)}.bluePanel{font-size:11px}.lift{display:block;width:fit-content;margin-bottom:4px}.track{margin:16px 0 10px}.sectionHead h2,.overviewHead h2{font-size:17px}.overviewHead{margin-top:12px}#ptiles{width:100%}#ptiles .period{flex:1;padding:8px 4px;font-size:12px}.seg button{font-size:11px;padding:8px 6px}.sectionHead button{font-size:12px}.card h2{font-size:16px}#score,.r75b{gap:12px}.driverhead{font-size:10px}.task{gap:6px}.task input{margin:0}.phead .back{display:none}.donut{gap:8px}.donut .key{font-size:12px}.dv{min-width:490px}#sum>div{padding-left:6px}.scenario label{font-size:12px}.tabs{gap:18px}.tabs a{font-size:13px}.tagline{font-size:10px}.tip6{font-size:13px}.scope div{left:0}.card{overflow:auto}}
+button.fc{text-align:left;background:white}button.fc.on{background:#EEF2FB}#tip{max-width:min(380px,95vw)}.tabs{scrollbar-width:thin}.r75b{align-items:start}
+#gaps7{container-type:inline-size}
+.head7,.tools7,#fchips,.group7,.math7,.detail7>div{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.tools7{margin:10px 0}
+#gaps7 .seg{padding:3px}
+#gaps7 .seg button{padding:6px 10px}
+#fchips{margin:0 0 12px;flex-wrap:wrap}
+#gaps7 .fc{flex:1 0 auto;text-align:center;font-size:12px;padding:6px 8px;line-height:1.5;border-radius:8px;box-shadow:none;color:#4A5568;border:1px solid #DDE3EF}
+#gaps7 .fc b{display:block;font-size:12px;color:inherit}
+#gaps7 .fc.on{color:white;background:#1b3a78;border-color:#1b3a78}
+#gaps7 .fc:hover{border-color:#1b3a78}
+#story7{background:#EEF2FB;border-radius:12px;position:relative;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:3px 15px}
+.kicker7,.math7,.group7,#dv-h,.detail7{font-size:12px;color:#4A5568}
+.big7{font-size:22px;letter-spacing:-.65px;line-height:1.35;color:#1b3a78;font-weight:700}
+.reason7{font-size:13px;line-height:1.45;margin-top:3px}
+.math7{grid-column:2;grid-row:1/4;flex-direction:column;align-items:start;justify-content:center;border-left:1px solid #DDE3EF;padding-left:16px}
+.math7 b,.detail7 span b{display:block;font-size:14px;color:#1B3A78}
+.group7{padding:14px 0 6px;border-bottom:1px solid var(--line)}
+.group7 strong{font-size:13px;color:#1b3a78}
+.unit7{border-bottom:1px solid #DDE3EF}
+.unit7 summary{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(65px,1fr) 114px 10px;align-items:center;gap:8px;padding:0 3px;font-size:13px;font-weight:600;list-style:none;cursor:pointer;min-height:43px}
+.unit7 summary::-webkit-details-marker{display:none}
+.unit7 summary:after{content:"";width:6px;height:6px;border:solid #4A5568;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-bottom:3px}
+.unit7[open] summary:after{transform:rotate(225deg);margin:3px 0 0}
+.unit7 summary:hover,.unit7[open]{background:#F4F6FB}
+.nm7{line-height:1.25;padding:7px 0;overflow-wrap:anywhere}
+.bar7{position:relative;align-self:stretch;display:flex;align-items:center;background:linear-gradient(to right,transparent calc(50% - .6px),#8A96A8 calc(50% - .6px),#8A96A8 calc(50% + .6px),transparent calc(50% + .6px))}
+.bar7 i{position:absolute;height:13px;border-radius:3px;background:currentColor}
+.minus7 .bar7 i{right:50%;color:#C62828}.plus7 .bar7 i{left:50%;color:#1b3a78}
+.value7{color:#1b3a78;text-align:right;white-space:nowrap}.minus7 .value7{color:#C62828}
+.detail7{padding:10px 14px 15px;line-height:1.55;font-size:13px}
+.detail7 p{margin:8px 0}
+#dv-more{font-size:13px;font-weight:600;margin:12px 0 0;padding:5px 0;color:#1b3a78}
+#dv-h{line-height:1.5;margin:10px 0 5px}
+#gaps7 [hidden]{display:none!important}
+#gaps7 .tmt{cursor:pointer}
+#gaps7 .tmt:focus-visible{outline:3px solid #1A1A2E;outline-offset:-3px}
+@container(max-width:490px){
+.head7{flex-wrap:wrap}.head7 h2{width:100%}
+#gaps7 .seg button{font-size:11px;padding:7px}
+#story7{display:block;padding:12px}.big7{font-size:20px;margin:4px 0}
+.math7{flex-direction:row;border:0;border-top:1px solid #DDE3EF;margin-top:9px;padding:8px 0 0;justify-content:space-between}
+#fchips{display:grid;grid-template-columns:repeat(2,1fr)}
+#gaps7 .fc{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:11px;padding:6px}
+#gaps7 .fc b{font-size:11px}
+.unit7 summary{grid-template-columns:1fr auto 10px;gap:5px;padding:8px 1px;font-size:12px}
+.bar7{grid-column:1/4;grid-row:2;height:13px}.bar7 i{height:9px}.nm7{padding:0}
+.detail7{padding:8px}.detail7 span b{font-size:12px}
+}
+@container(max-width:325px){#gaps7 .fc{display:block}#gaps7 .seg button{padding:6px 4px}}
+.tools7{flex-wrap:wrap}#gaps7 .tools7 .seg{flex:none}#score{align-items:stretch}
+#score .bluePanel{padding:25px 29px;justify-content:space-between}
+#score .track{margin:22px 0 9px}
+#score .big{margin:6px 0 9px}
+.call8{display:flex;align-items:center;gap:13px;margin-top:19px;border-top:1px solid #ffffff40;padding-top:17px}
+.target8{display:grid;place-items:center;background:#ffffff14;border:1px solid #ffffff30;padding:8px;color:#DDE3EF;border-radius:14px}
+.call8 strong{font-size:16px;color:#fff;display:block;letter-spacing:-.2px}
+.call8 span{font-size:13px;display:block;margin-top:3px;line-height:1.4}
+.call8 button{margin-left:auto;white-space:nowrap;border:0;border-radius:9px;color:#1b3a78;background:white;padding:10px 13px;font-size:13px;font-weight:bold}
+.call8 button:hover{background:#EEF2FB}
+.compare8{padding:19px 22px;border-radius:17px;border:1px solid var(--line);background:white;box-shadow:var(--shadow);color:#1b3a78}
+.compare8 h3{margin:0;font-size:18px;letter-spacing:-.45px}
+.compare8 small{color:#4A5568;font-size:12px;white-space:nowrap}
+.set8{margin-top:10px;font-size:13px}
+.set8+.set8{border-top:1px solid #DDE3EF;padding-top:10px}
+.trend8{font-size:13px;font-weight:700;color:#1b3a78;background:#EEF2FB;padding:3px 8px;border-radius:6px}
+.line8{display:grid;grid-template-columns:73px 1fr 82px;gap:9px;align-items:center;font-size:12px;margin-top:6px;color:#4A5568}
+.line8 strong{text-align:right;color:#1A1A2E;font-size:13px}
+.line8 i,.line8 em{display:block;background:#EEF2FB;height:10px;border-radius:0 5px 5px 0}
+.line8 em{background:#1b3a78}
+.line8+.line8 em{background:#9db9e9}
+.compare8 details{font-size:12px;color:#4A5568;margin-top:12px}
+.compare8 summary{font-weight:600;color:#92400E}
+.compare8 p{line-height:1.55;margin:9px 0 0}
+#score:has(details[open]){align-items:start}
+@media(max-width:1180px){.target8{display:none}.call8 span{font-size:12px}.call8 strong{font-size:14px}}
+@media(max-width:680px){#score .bluePanel,.compare8{padding:16px}.call8{gap:7px;display:grid;grid-template-columns:1fr auto;align-items:center}.call8 div:not(.target8){display:contents}.call8 strong{font-size:13px}.call8 span{grid-column:1/-1;grid-row:2}.call8 button{font-size:11px;padding:8px}.compare8 h3{font-size:16px}#score .big{margin:7px 0}.line8{grid-template-columns:65px 1fr 75px;gap:6px}.line8 strong{font-size:12px}.sales>div:first-child span:last-child{display:block}}
+
+.inside,.wrap{max-width:1550px;padding-inline:3.2vw}
+.mast{background:#1b3a78}.inside{height:54px}
+.top{margin:17px 0 6px}h1{font-size:25px}
+.tabs{gap:clamp(14px,2.3vw,42px);margin:0 0 18px}
+.tabs a{display:flex;align-items:center;gap:7px;padding-block:12px;font-weight:500}
+.tabs svg{width:17px;height:17px}.tabs a.on{font-weight:700}
+.overviewHead{margin:14px 0}
+#status12{font-size:clamp(20px,1.8vw,29px);letter-spacing:-.75px;color:#1b3a78}
+#status12 span{font-weight:500;color:#4A5568}
+#score .bluePanel{background:#1b3a78}
+#score .big{font-size:clamp(32px,3vw,51px)}.bluePanel>svg{opacity:.1}
+#priorities article{border-radius:14px;position:relative;gap:2px;overflow:hidden}
+#priorities .tagline{font-size:11px}
+#priorities h3{letter-spacing:-.4px;font-size:clamp(17px,1.32vw,21px)}
+#priorities p{font-size:14px;line-height:1.5;color:#4A5568}
+#priorities button{border-top:1px solid #DDE3EF;padding:11px 0 0}
+#priorities button span{font-size:18px}
+#brief12,.tip6 button,#print12{border:0;border-radius:9px;padding:10px 15px;font:600 13px var(--font);background:var(--navy);color:white;text-decoration:none}
+#brief12:hover,#priorities button:hover,.jump12 button:hover,.link6:hover{filter:brightness(1.25);text-decoration:underline}
+.jump12{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#4A5568;margin:18px 0 12px;font-size:13px}
+.jump12 button{background:white;border:1px solid #DDE3EF;padding:7px 12px;font:inherit;border-radius:20px;color:var(--navy)}
+.jump12 b{margin-right:8px}
+.card,.lv,.r75b,#focuscard,#regional,[tabindex="-1"]{scroll-margin:14px}
+[tabindex="-1"]:focus{outline:none}
+.card h2{font-size:18px}
+#sum small{color:#4A5568}
+.tip6{gap:14px;padding:18px 20px;border-radius:14px}
+.tip6>div{display:grid;gap:3px;flex:1;line-height:1.45}
+.tip6>div b{color:#DDE3EF;font-size:11px;letter-spacing:1.3px;text-transform:uppercase}
+.tip6 button{background:white;color:var(--navy);flex:none}
+.phead .p2,.pane[data-pane=act]>.h3{font-size:24px;letter-spacing:-.6px;margin-top:0}
+.insights .ins{padding:17px 20px;font-size:14px}.ins .k{font-size:16px}
+#brandNote12{margin:10px 0;padding:10px 13px;border-radius:8px;background:#FFF3E0;color:#92400E;font-size:13px}
+.scroll12,.mr .det{overflow:auto}
+.scroll12 .bt,.scroll12 .btr{grid-template-columns:minmax(220px,1.8fr) 85px 1.5fr 85px 86px 1fr;min-width:850px}
+.scroll12 .bt>*,.scroll12 .btr>*{display:block}
+.scroll12 .pb{position:relative}
+#teamList button[aria-pressed=true],#late12[aria-pressed=true]{background:#EEF2FB;border-color:#1b3a78}
+.card:has(#calls)>.pair{flex-wrap:wrap}
+.trial12{display:flex;gap:8px;justify-content:space-between;color:#1b3a78;font-size:18px;align-items:center}
+.trial12 span{font-size:24px;font-weight:bold}.strip12{display:grid;grid-template-columns:repeat(28,1fr);gap:4px;margin:13px 0}.strip12 i{height:19px;background:#EEF2FB;border-radius:4px}.strip12 i.ordered{background:#1b3a78}
+.phone12{display:none}
+#meeting12{width:min(600px,94vw);max-height:92vh;padding:0;overflow:auto;border-radius:18px;border:none;color:var(--ink);box-shadow:0 25px 90px #091a4759}
+#meeting12::backdrop{background:#081d4780;backdrop-filter:blur(4px)}
+#meeting12 header{background:#1b3a78;color:white;padding:16px 24px 20px}
+#meeting12 h2{margin:4px 0 7px;color:inherit;font-size:24px}
+#meeting12 small{font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:bold}
+#meeting12 p{margin:4px 0 0;line-height:1.45}
+#meeting12 section{display:flex;margin:0 22px;border-bottom:1px solid var(--line);padding:14px 0;gap:14px}
+#meeting12 section i{flex:none;font:700 14px var(--font);background:#EEF2FB;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;color:var(--navy)}
+#meeting12 section small{color:#4A5568}#meeting12 strong{display:block;font-size:16px;margin:3px 0}
+#meeting12 section button,#close12{background:transparent;border:0;color:var(--navy);font-weight:bold;padding:6px 0 0}
+#close12{color:white;font-size:25px;padding:0;width:32px}
+#meeting12 footer{display:flex;gap:18px;align-items:center;padding:16px 22px;font-size:12px;color:var(--muted)}
+#print12{flex:none}
+@media(max-width:950px){
+ #tabs{display:none}.phone12{display:flex;align-items:center;gap:8px;margin:12px 0 18px}.phone12 select,.phone12 button{color:#1b3a78;border:1px solid #DDE3EF;background:white;border-radius:9px;padding:10px;font:600 14px var(--font)}.phone12 select{flex:1;min-width:0}.phone12 label{font-size:13px}.phone12 button{background:#1b3a78;color:white}
+ #priorities{grid-template-columns:1fr}.top{margin-bottom:8px}.tip6{flex-wrap:wrap;gap:10px}.tip6>div{min-width:70%}
+ .mr .dl2{min-width:530px}.mr .row1{grid-template-columns:24px minmax(0,1fr) 86px;gap:6px}.mr .row1 .nm{white-space:normal}.mr .row1 strong{font-size:12px}
+}
+@media(max-width:630px){
+ .inside,.wrap{padding-inline:12px}#score .big{font-size:clamp(21px,6vw,31px)}#status12{font-size:21px;line-height:1.25}
+ .sectionHead h2{font-size:18px}#brief12{font-size:12px;padding:9px 11px}
+ .jump12 b{width:100%}.jump12 button{font-size:12px}.card h2{font-size:17px}.tip6>svg{display:none}.tip6{padding:15px}.tip6 button{padding:8px 12px}
+ .card:has(#bt) .ctl{align-items:start}.srch{width:100%}#b-exp{margin-left:0!important}
+ #m-tabs{flex-wrap:wrap}#m-tabs button{flex:auto;padding:9px 6px;font-size:12px}
+ #mlist .mr:not([data-k]) .row1{grid-template-columns:22px 1fr 105px!important}#mlist .fr{grid-template-columns:1fr auto!important}
+ #ub .mrow{grid-template-columns:1fr 1fr!important}
+ .cs{grid-template-columns:1fr 52px 40px 68px;gap:5px;font-size:11px}.cs>:nth-child(4){display:none}
+ .no{min-width:0;grid-template-columns:1fr 1fr;gap:5px}.no>:last-child{text-align:left!important}
+ .card:has(#calls)>.pair{align-items:start}.trial12{font-size:15px}
+ #teamList{grid-template-columns:1fr 1fr}#teamList button{padding:10px;font-size:12px;min-width:0}#teamList progress{min-width:0}
+ .driverhead{font-size:10px}.card{padding:14px}.scope div{left:auto;right:0;max-width:85vw}
+}
+@media print{
+ body:has(dialog[open])>*:not(dialog){display:none!important}#meeting12[open]{display:block;position:static;width:100%;max-height:none;overflow:visible;box-shadow:none}
+ #meeting12 button{display:none}#meeting12 header{color:#1b3a78;background:white}#meeting12 section{break-inside:avoid}
+}
+#top12{position:fixed;bottom:16px;right:14px;border:1px solid white;background:#1b3a78;color:white;border-radius:20px;padding:8px 14px;box-shadow:0 3px 12px #162d5125;z-index:15}
+@media print{#top12{display:none}}
+@media(max-width:410px){.scope{position:static}.top{position:relative}.scope div{top:100%}}
+
+/* ============================================================================================
+   ONE VIEW LAYER — makes the client's v12 sit inside One View.
+   Tokens, fonts, Button / Badge / segmented control / chip patterns and the DashboardShell header
+   are copied from oneview-Frontendcode/src (styles/global.css, components/common/Button.jsx + Badge.jsx,
+   features/pulse/styles.css .pulse-seg / .pulse-chip, features/dashboard/components/DashboardShell.jsx).
+   ============================================================================================ */
+html,body{font-family:var(--font-primary)}
+body{font-size:14px;color:var(--text-primary);background:var(--bg-light);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+button,input,select,textarea{font-family:var(--font-primary)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px}
+.wrap{max-width:1600px;margin:0 auto;padding:28px 32px}
+@media(max-width:1023px){.wrap{padding:20px}}@media(max-width:640px){.wrap{padding:16px 12px}}
+/* page header = DashboardShell */
+.ov-head{display:flex;align-items:flex-start;gap:14px}
+.ov-back{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1.5px solid var(--border-light);border-radius:8px;background:#fff;cursor:pointer;color:var(--text-secondary);flex-shrink:0}
+.ov-back:hover{border-color:var(--navy-primary);color:var(--navy-primary)}
+.ov-titles{flex:1;min-width:0}
+.ov-titlerow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ov-titles h1{font-size:24px;font-weight:800;color:var(--text-primary);letter-spacing:-.01em;margin:0}
+.ov-viewonly{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--text-secondary);background:var(--bg-light);border:1px solid var(--border-light);border-radius:20px;padding:3px 10px}
+.ov-titles p{font-size:13px;color:var(--text-secondary);margin:5px 0 0;line-height:1.5}
+.ov-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
+.ov-dept{font-size:11px;font-weight:600;color:var(--navy-primary);background:var(--b-navy-bg);border-radius:20px;padding:3px 10px}
+.ov-tag{font-size:11px;font-weight:500;color:var(--text-muted);background:var(--bg-light);border:1px solid var(--border-light);border-radius:20px;padding:3px 10px}
+.ov-refresh{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--text-muted);margin-left:auto}
+.ov-ribbon{display:flex;align-items:center;gap:8px;padding:8px 14px;margin:0 0 16px;border-radius:6px;background:#FFF4D6;border:1px solid #E0B84C;color:#6B4E00;font-size:13px;font-weight:600}
+.scope{font-size:11.5px;color:var(--text-secondary)}
+.scope summary{list-style:none;cursor:pointer;display:inline-block;font-size:11px;font-weight:600;color:var(--text-secondary);border:1px solid var(--border-light);background:#fff;border-radius:20px;padding:3px 10px}
+.scope summary::-webkit-details-marker{display:none}
+.scope[open] summary{border-color:var(--navy-primary);color:var(--navy-primary)}
+.scope div{border-radius:var(--radius-md);box-shadow:var(--shadow-elevated);border:1px solid var(--border-light);line-height:1.5;font-size:12.5px;color:var(--text-secondary)}
+/* tabs */
+.tabs{display:flex;gap:clamp(14px,2.3vw,32px);border-bottom:1px solid var(--border-light);margin:0 0 18px;overflow:auto}
+.tabs a{display:flex;align-items:center;gap:7px;padding:10px 2px 11px;font-size:13.5px;font-weight:600;color:var(--text-secondary);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tabs a:hover{color:var(--navy-primary)}
+.tabs a.on{color:var(--navy-primary);border-bottom:2px solid var(--navy-primary);font-weight:700}
+/* segmented control = .pulse-seg */
+.seg,#ptiles{display:inline-flex;background:var(--bg-card);border:1.5px solid var(--border-light);border-radius:var(--radius-sm);padding:0;gap:0;overflow:hidden;max-width:100%}
+.seg button,#ptiles .period{border:0;background:transparent;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--text-secondary);cursor:pointer;white-space:nowrap;border-radius:0;box-shadow:none}
+.seg button+button,#ptiles .period+.period{border-left:1px solid var(--border-light)}
+.seg button.on,#ptiles .period[aria-pressed=true]{background:var(--navy-primary);color:#fff;box-shadow:none}
+.seg button:not(.on):hover,#ptiles .period:not([aria-pressed=true]):hover{background:var(--bg-light)}
+#gaps7 .seg,#gaps7 .seg button{padding-top:0;padding-bottom:0}#gaps7 .seg button{padding:6px 10px}
+/* buttons = Button.jsx: primary / secondary / ghost, radius 6px, 600, .01em */
+.btn,.srch{border-radius:var(--radius-sm)}
+.btn{border:1.5px solid var(--border-light);background:transparent;color:var(--text-secondary);padding:5px 12px;font-size:12px;font-weight:600;letter-spacing:.01em}
+.btn:hover{background:#fff;border-color:var(--navy-primary);color:var(--navy-primary)}
+.srch{border:1.5px solid var(--border-light);padding:5px 10px;font-size:12px;background:#fff;color:var(--text-primary)}
+.srch:focus{outline:none;border-color:var(--navy-primary)}
+#brief12,#print12,.phone12 button{background:var(--navy-primary);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 16px;font-size:13px;font-weight:600;letter-spacing:.01em;text-decoration:none}
+#brief12:hover,#print12:hover,.phone12 button:hover{filter:none;opacity:.92;text-decoration:none}
+.tip6 button,.call8 button{background:#fff;color:var(--navy-primary);border:0;border-radius:var(--radius-sm);padding:8px 16px;font-size:13px;font-weight:600;letter-spacing:.01em}
+.tip6 button:hover,.call8 button:hover{background:var(--se-blue-pale);filter:none;text-decoration:none}
+.scenario button,.sectionHead button,#priorities button,.link6,#next button,.more{color:var(--accent-blue);font-weight:600;font-size:13px}
+.more,.link6{background:none;border:0;padding:0}
+#priorities button:hover,.link6:hover,.sectionHead button:hover,.scenario button:hover,#next button:hover{filter:none;text-decoration:underline}
+#top12{border:0;border-radius:var(--radius-sm);background:var(--navy-primary);color:#fff;font-size:12px;font-weight:600;padding:8px 14px;box-shadow:var(--shadow-elevated)}
+.phead .back{border:1.5px solid var(--border-light);border-radius:8px;background:#fff;color:var(--text-secondary);font-weight:600}
+.phead .back:hover{background:#fff;border-color:var(--navy-primary);color:var(--navy-primary)}
+/* chips = .pulse-chip */
+.ftabs button,.jump12 button,#teamList button{background:var(--se-blue-pale);border:1px solid #C9D6F0;color:var(--navy-primary);font-weight:600;font-size:12px;border-radius:14px}
+.ftabs button{height:28px;padding:0 12px}
+.ftabs button:hover,.jump12 button:hover{border-color:var(--navy-primary);background:var(--se-blue-pale);color:var(--navy-primary)}
+.ftabs button.on{background:var(--navy-primary);color:#fff;border-color:var(--navy-primary)}
+.jump12 button{height:28px;padding:0 12px}
+.jump12 b{color:var(--text-secondary);font-weight:600}
+#teamList button{border-radius:var(--radius-md);background:#fff;border:1.5px solid var(--border-light);color:var(--text-primary);font-weight:500}
+#teamList button:hover,#teamList button:focus{border-color:var(--navy-primary)}
+#teamList button[aria-pressed=true],#late12[aria-pressed=true]{background:var(--se-blue-pale);border-color:var(--navy-primary)}
+.fc{border:1.5px solid var(--border-light);background:#fff;border-radius:var(--radius-md);color:var(--text-secondary)}
+.fc.on,#gaps7 .fc.on{background:var(--navy-primary);color:#fff;border-color:var(--navy-primary)}
+#gaps7 .fc{border:1.5px solid var(--border-light);color:var(--text-secondary);border-radius:var(--radius-sm)}
+#gaps7 .fc:hover{border-color:var(--navy-primary)}
+/* badges = Badge.jsx */
+.gchip,.tagv,.chipx,.fl .tag,.trend8{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap;border:1px solid var(--b-navy-bd);background:var(--b-navy-bg);color:var(--navy-primary)}
+.gchip.u,.tagv.g,.chipx.g,.fl .tag.g{background:var(--b-success-bg);border-color:var(--b-success-bd);color:var(--success)}
+.gchip.d,.tagv.r,.chipx.r,.fl .tag.r{background:var(--b-error-bg);border-color:var(--b-error-bd);color:var(--error)}
+.tagv.a,.chipx.a,.fl .tag.a{background:var(--b-warn-bg);border-color:var(--b-warn-bd);color:var(--warning)}
+.tagv.b,.chipx.b,.fl .tag.b{background:var(--b-navy-bg);border-color:var(--b-navy-bd);color:var(--navy-primary)}
+.trend8{font-size:12px}
+.up,.gain,.dn{font-weight:600}.up,.gain{color:var(--success)}.dn{color:var(--error)}
+.lift{background:rgba(255,255,255,.18);border-radius:20px;font-size:12px;font-weight:700;padding:3px 10px}
+#result b{background:var(--b-navy-bg);border:1px solid var(--b-navy-bd);border-radius:20px;color:var(--navy-primary)}
+/* cards */
+.bluePanel,.scenario,#priorities article,.card,#tasks,.compare8{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card)}
+.card:hover,.lv:hover{box-shadow:var(--shadow-card)}
+.card h2{font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:-.005em;line-height:1.35}
+.card .hint,.hint{font-size:12.5px;color:var(--text-secondary);line-height:1.5}
+.sectionHead h2,.overviewHead h2,.h3,.pane[data-pane=act]>.h3{font-size:18px;font-weight:700;color:var(--text-primary);letter-spacing:-.005em}
+.phead .p2{font-size:22px;font-weight:800;color:var(--text-primary);letter-spacing:-.01em}
+.phead .q{color:var(--text-secondary)}
+#status12{font-size:clamp(19px,1.8vw,26px);font-weight:800;color:var(--text-primary);letter-spacing:-.01em}
+#status12 span{font-weight:500;color:var(--text-secondary)}
+.compare8 h3,.compare8,.compare8 small{color:var(--text-primary)}.compare8 small{color:var(--text-muted)}
+.compare8 summary{color:var(--se-badge-text)}
+.trend8{color:var(--navy-primary)}
+.line8 em{background:var(--navy-primary)}.line8+.line8 em{background:var(--se-blue-border)}.line8 i{background:var(--se-blue-pale)}
+/* the navy score panel keeps the client's layout, in One View navy */
+.bluePanel{background:var(--navy-primary);color:#DDE3EF;border:0;padding:26px 30px;box-shadow:var(--shadow-card)}
+.bluePanel .eyebrow{color:#C9D6F0}
+.bluePanel .track{background:rgba(255,255,255,.22)}.bluePanel .track i{background:var(--se-blue-border)}.bluePanel .track b{background:#fff}
+.target8{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#DDE3EF}
+#sum{background:var(--se-blue-pale)}#sum>div{border-left:1px solid var(--border-light);color:var(--text-secondary)}#sum small{color:var(--text-secondary)}
+#next{background:var(--bg-light);color:var(--text-secondary);border-radius:var(--radius-md)}
+.tip6{background:var(--navy-primary);border-radius:var(--radius-card)}.tip6>div b{color:#C9D6F0}
+.insights .ins{background:#fff;border:1px solid var(--border-light);border-radius:var(--radius-card);color:var(--text-secondary);box-shadow:var(--shadow-card)}
+.ins .k{color:var(--text-primary)}
+.ins::before{background:var(--text-muted)}.ins.bad::before{background:var(--error)}.ins.warn::before{background:var(--warning)}.ins.good::before{background:var(--success)}
+.ins.bad .dot{background:var(--error)}.ins.warn .dot{background:var(--warning)}.ins.good .dot{background:var(--success)}
+.ins:hover{transform:none}
+.lv{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-card);box-shadow:var(--shadow-card);transition:box-shadow .18s,border-color .18s}
+.lv:hover{transform:none;border-color:var(--navy-medium);box-shadow:var(--shadow-elevated)}
+.lv .k{color:var(--text-secondary)}.lv .go{color:var(--accent-blue);font-weight:600}
+.pace.g{background:var(--b-success-bg);color:var(--success)}.pace.a{background:var(--b-warn-bg);color:var(--se-badge-text)}.pace.r{background:var(--b-error-bg);color:var(--error)}
+/* tables / rows */
+.btr:hover,.no:hover,.tm2:hover,.fr:hover,.mr .row1:hover,.dvr:hover{background:var(--bg-light)}
+.btr.f{background:var(--se-blue-pale);color:var(--navy-primary)}.btr.f:hover{background:#E4EBF8}
+.unit7:hover,.unit7[open],.unit7 summary:hover{background:var(--bg-light)}
+.btr,.unit7,.dvr,.no,.tm2,.cs,.fr,.mr{border-color:var(--border-light)}
+.rail,.mix{background:var(--border-light)}.rail i,.mix i{background:var(--navy-medium)}[aria-pressed=true] .rail i,.mix i{background:var(--navy-primary)}
+.mix{background:var(--se-blue-border)}
+.plus7 .bar7 i{color:var(--accent-blue)}.minus7 .bar7 i{color:var(--error)}
+.value7{color:var(--accent-blue)}.minus7 .value7{color:var(--error)}
+#story7,.math7{background:var(--se-blue-pale)}#story7{border:1px solid var(--se-blue-border)}.big7{color:var(--navy-primary)}
+.dvr .bar.r{background:var(--accent-blue)}
+.pb i{border-radius:4px}
+#brandNote12{background:var(--b-warn-bg);color:var(--se-badge-text);border:1px solid var(--b-warn-bd);border-radius:var(--radius-sm)}
+.compare8 details,.srcnote,.note,.sub{color:var(--text-muted)}
+#tip{background:var(--navy-dark);border-radius:var(--radius-sm)}
+input,progress{accent-color:var(--navy-primary)}
+#meeting12 header{background:var(--navy-primary)}#meeting12{border-radius:var(--radius-lg)}
+#meeting12 section i{background:var(--se-blue-pale);color:var(--navy-primary);border-radius:var(--radius-md)}
+.tagline svg,.tip6 svg{border-radius:var(--radius-md)}.tagline svg{background:var(--se-blue-pale)}
+.strip12 i{background:var(--se-blue-pale)}.strip12 i.ordered{background:var(--navy-primary)}
+@media(max-width:640px){.ov-titles h1{font-size:21px}.ov-refresh{margin-left:0}}
+@media print{.ov-back,.ov-ribbon{display:none}}
+
+/* ---- hover notes: how each figure is worked out ---- */
+#tip{max-width:420px;font-size:12px;line-height:1.5;padding:10px 13px}
+#tip .tid{display:inline-block;font-weight:800;font-size:10.5px;letter-spacing:.06em;color:#C0CEEE;margin-right:6px}
+#tip .st{display:inline-block;border-radius:10px;padding:0 8px;font-size:10.5px;font-weight:700;margin-bottom:5px}
+#tip .st-ready,#tip .st-service{background:#E8F5E9;color:#2E7D32}#tip .st-derived{background:#E8EDF7;color:#1B3A78}#tip .st-new{background:#FFF3E0;color:#F57C00}#tip .st-probe{background:#FFEBEE;color:#C62828}
+#tip .t1{margin-top:2px}#tip .t2{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);color:#DDE3EF}
+#tip b{color:var(--accent-gold)}
+.hasnote{cursor:help}
+.hasnote:not(h2):hover{text-decoration:underline dotted #8A96A8;text-underline-offset:3px}
+h2.hasnote::after{content:" ⓘ";font-size:11px;color:var(--text-muted)}
+button.hasnote{cursor:pointer}
+
+/* ---- "choose the ages" message ---- */
+#oo-dlg{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(19,45,94,.45);padding:16px}
+#oo-dlg.on{display:flex}
+#oo-dlg .box{background:#fff;border-radius:var(--radius-card);box-shadow:var(--shadow-elevated);width:min(460px,100%);padding:22px 24px 18px}
+#oo-dlg h3{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--text-primary)}
+#oo-dlg p{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--text-secondary)}
+#oo-dlg .opts{display:grid;gap:6px;margin:0 0 14px}
+#oo-dlg .opts label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-primary);border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:7px 10px;cursor:pointer}
+#oo-dlg .opts label:hover{border-color:var(--navy-primary)}
+#oo-dlg .opts small{margin-left:auto;color:var(--text-muted)}
+#oo-dlg .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#oo-dlg .acts .grow{flex:1;font-size:11.5px;color:var(--text-muted)}
+.pbtn{background:var(--navy-primary);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 16px;font-size:13px;font-weight:600;letter-spacing:.01em}
+.pbtn:disabled{opacity:.5;cursor:not-allowed}
+.sbtn{background:#fff;color:var(--navy-primary);border:1.5px solid var(--navy-primary);border-radius:var(--radius-sm);padding:7px 14px;font-size:13px;font-weight:600;letter-spacing:.01em}
+.gbtn{background:transparent;color:var(--text-secondary);border:1.5px solid var(--border-light);border-radius:var(--radius-sm);padding:7px 14px;font-size:13px;font-weight:600}
+.pbtn:not(:disabled):hover,.sbtn:hover,.gbtn:hover{opacity:.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ov-head">
+  <button class="ov-back" type="button" title="Back to My Dashboard" aria-label="Back to My Dashboard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+  <div class="ov-titles">
+    <div class="ov-titlerow"><h1>IOL Segment Performance</h1><span class="ov-viewonly"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> View Only</span></div>
+    <p>Performance of the IOL business by segment.</p>
+  </div>
+</div>
+<div class="ov-meta"><span class="ov-dept">Sales</span><span class="ov-tag">#iol</span><span class="ov-tag">#segment</span><span class="ov-tag">#performance</span><details class="scope"><summary>Domestic · All zones &nbsp; / &nbsp; 15 Dec 2026</summary><div>FY 2026–27 · Domestic revenue in ₹ Cr<br>IOL means an artificial lens used in eye surgery. Cr means crore and L means lakh.<br>Figures from Tableau and illustrative examples. No live connection. The white mark shows the sales goal so far. The financial year starts in April.</div></details><span class="ov-refresh"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg> Refreshed 15 Dec, 04:00</span></div>
+<div class="ov-ribbon" role="note"><span aria-hidden="true">⚠</span> Sample figures — this dashboard is not connected to live data yet. Hover a heading or a figure to see how it is worked out and where it comes from.</div>
+<nav class="tabs" id="tabs">
+    <a data-t="overview" class="on">Overview</a><a data-t="brand">Products</a><a data-t="customers">Customers</a><a data-t="price">Prices</a><a data-t="samples">Samples</a><a data-t="act">Orders & stock</a><a class="ext" data-t="team">Team calls</a>
+  </nav>
+  <div class="pane on" data-pane="overview">
+  <div class="overviewHead"><h2 id="status12"></h2><div id="ptiles" role="group" aria-label="Reporting period"></div></div>
+<section id="score"></section>
+<div class="sectionHead"><h2>What should we do next?</h2><button id="brief12">Team meeting notes →</button></div>
+<div id="priorities"></div>
+<nav class="jump12" aria-label="Overview sections"><b>Jump to</b><button data-scroll="sum">Customer growth</button><button data-scroll="gaps7">Biggest gaps</button><button data-scroll="regional">Zones & families</button><button data-scroll="focuscard">Customers to call</button></nav>
+<section class="row r75b">
+    <div class="card">
+      <div class="chead">
+        <div><h2 data-note="Sales = <b>ov.sales_head_sales.inr_subtotal_signed</b> per delivery customer, same days this year and last (Domestic, Zones 1–6, Pharma / Others / Service left out). Group = the customer’s change: bought more, the same, less, stopped, or new. <b>To confirm:</b> the tolerance that counts as ‘the same’.">Who helped sales grow?</h2><p class="hint" id="flow-h"></p></div>
+      </div>
+      <div id="sum" aria-live="polite"></div>
+<div id="views" class="seg"><button data-mode="drivers">What changed?</button><button data-mode="mix">Share of sales</button><button data-mode="bridge">Step by step</button></div>
+<div id="compare"></div><div id="water">
+      <svg id="flow" viewBox="0 0 700 380" width="100%" role="img" aria-label="Step by step from last year to this year"></svg></div><div id="next"></div>
+      </div>
+    <div class="card" id="gaps7">
+      <div class="head7"><h2>Where are the biggest gaps?</h2>
+      <div class="seg" id="c-lens"><button data-v="prod" class="on">Products</button><button data-v="place">Zones</button></div></div>
+      <div class="tools7"><div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#4A5568">Compare with <div class="seg" id="c-base"><button data-v="plan" class="on">Goal</button><button data-v="ly">Last year</button></div></div>
+      <div class="seg" id="c-view"><button data-v="list" class="on">List</button><button data-v="map">Boxes</button></div></div>
+      <div id="fchips" aria-label="Choose a group"></div>
+      <div id="story7" aria-live="polite"></div>
+      <div id="dvwrap">
+        <div id="dv"></div>
+        <button class="more" id="dv-more"></button>
+      </div>
+      <div id="tm" style="display:none"></div>
+      <div class="scale" id="scale" style="display:none"></div>
+<p id="dv-h"></p><button class="link6" data-go="brand" id="all7">See the year and quarter product report →</button>
+    </div>
+  </section>
+  <section id="regional"></section><div class="sectionHead"><h2>Prices, samples and new buyers</h2><small>April–December 2026 · Selected periods</small></div><section class="levers" id="levers">
+    <div class="lv" data-go="price" data-to12="atiol" style="--c:#0097A7"><span class="go">View →</span><div class="k">Premium lenses (AT IOL)</div><div class="v"><span class="cu" data-to="24" data-suf="%">24%</span></div><div class="d up">▲ +6 pts since April (18%)</div><svg id="lv1" viewBox="0 0 200 46"></svg></div>
+    <div class="lv" data-go="price" data-to12="aspgrid" style="--c:#1565C0"><span class="go">View →</span><div class="k">Hydrophobic lens price</div><div class="v">₹<span class="cu" data-to="1577" data-sep="1">1,577</span> <small>per lens</small></div><div class="d up">▲ +16.7% against December last year</div><svg id="lv2" viewBox="0 0 200 46"></svg></div>
+    <div class="lv" data-go="samples" style="--c:#1b3a78"><span class="go">View →</span><div class="k">Sample users who ordered</div><div class="v"><span class="cu" data-to="27" data-suf="%">27%</span> <small>15 of 56</small></div><div class="d dn">No orders in Zones 3 and 5</div><svg id="lv3" viewBox="0 0 200 46"></svg></div>
+    <div class="lv" data-go="customers" data-to12="newc" style="--c:#1B3A78"><span class="go">View →</span><div class="k">New buyers by family</div><div class="v"><span class="cu" data-to="5182" data-sep="1">5,182</span></div><div class="d dn">A buyer can count in more than one family</div><svg id="lv4" viewBox="0 0 200 46"></svg></div>
+  </section>
+  <div class="card" id="focuscard">
+    <div class="chead"><div><h2 data-note="Ranked from <b>sales_head_sales</b> (value at stake). Last visit = max(visit_date) in <b>ov.sales_head_market_visits</b>; overdue = <b>sales_head_collection_invoices.overdue_amt</b>; machines = <b>sales_head_customer_assets</b>; trials = <b>sales_head_trial_orders</b>.">Who should we call?</h2><p class="hint">Selected customers and December trials. The figures for extra product offers are examples.</p></div><a class="more" data-go="customers" style="cursor:pointer">Explore customer trends ›</a></div>
+    <div class="ftabs" id="ftabs"><button data-f="save" class="on">Buying less</button><button data-f="win">Stopped buying</button><button data-f="grow">Offer another product</button><button data-f="conv">Waiting for an order</button></div>
+    <div id="frows"></div>
+  </div>
+  </div>
+  <div class="pane" data-pane="brand">
+  <div class="phead"><a class="back" data-go="overview">‹ Overview</a><div><h2 class="p2">Products</h2><p class="q">Which products are above or below goal?</p></div></div>
+  <section class="insights i3" id="bins"></section>
+  <div class="card">
+    <div class="ctl">
+      <div class="seg" id="b-per"><button data-v="YTD" class="on">Year to date</button><button data-v="QTD">Quarter to date</button></div>
+      <label class="tg"><input type="checkbox" id="b-prob"> Show big gaps only</label>
+      <input id="b-q" class="srch" placeholder="Search a product…">
+      <button class="btn" id="b-exp" style="margin-left:auto">Collapse all</button><button class="btn dl">Download rows (CSV)</button>
+    </div>
+    <div id="brandNote12"></div><div class="scroll12"><div class="bt bth"><span>Product</span><span class="r">Sales ₹ Cr</span><span>Goal reached</span><span class="r">Gap ₹ Cr</span><span class="r">vs last year</span><span id="b-ann">Yearly goal reached</span></div>
+    <div id="bt"></div></div>
+    <div class="srcnote">The quarter goal uses 83% of the full quarter. Big gaps means sales below 80% of goal or down more than 5% from last year. Group totals include all products.</div>
+  </div>
+</div>
+  <div class="pane" data-pane="customers">
+  <div class="phead"><a class="back" data-go="overview">‹ Overview</a><div><h2 class="p2">Customers</h2><p class="q">Who bought more, bought less or stopped buying?</p></div></div>
+  <div class="ctl"><div class="seg" id="m-tabs"><button data-v="exp" class="on">Bought more</button><button data-v="con">Bought less</button><button data-v="chu">Stopped buying</button><button data-v="deg">Fewer units</button><button data-v="base">Buyer counts</button></div></div>
+  <div id="mv">
+    <section class="insights i3" id="mins"></section>
+    <div class="card"><div id="mlist"></div><div class="srcnote" id="msrc"></div></div>
+  </div>
+  <div id="mbase" style="display:none">
+    <section class="row r2"><div class="card">
+      <h2 data-note="<b>sales_head_sales</b> summed per delivery_customer, period to date. Chip = against the same days last year.">Top customers</h2>
+      <p class="hint" id="tc-h"></p>
+      <div id="tc"></div>
+    </div><div class="card">
+      <h2 data-note="Distinct delivery customers with sales in the month (the user base), this fiscal year against last. <b>sales_head_sales</b> starts 1 Apr 2025, so last year is available.">Customers buying each month</h2>
+      <p class="hint">Active customers this year against last year. The number is the difference.</p>
+      <svg id="users" viewBox="0 0 440 240" width="100%" role="img" aria-label="Active customers per month"></svg>
+      <div class="legend"><span style="--c:#1B3A78">This year</span><span style="--c:#C0CEEE">Last year</span></div>
+    </div></section>
+    <section class="row r2"><div class="card">
+      <h2 data-note="New = no purchase of that family in the previous 12 months. Degrowing buckets (under 50, 50–100) are Tableau’s; <b>rule to confirm</b>: is it quantity lost in % or in units?">New buyers and smaller orders by family</h2>
+      <p class="hint">A buyer can count in more than one family. Choose Fewer units to see whose orders fell.</p>
+      <div class="sect" style="margin-top:0">New customers</div>
+      <svg id="newc" viewBox="0 0 440 108" width="100%"></svg>
+      <div class="sect">Customers buying less (quantity down against last year)</div>
+      <svg id="deg" viewBox="0 0 440 150" width="100%"></svg>
+      <div class="legend"><span style="--c:#F57C00">Down under 50</span><span style="--c:#C62828">Down 50–100</span></div>
+    </div><div class="card" id="ubcard">
+      <h2 data-note="Active customers per month, this fiscal year against last (the Tableau User Base page). The kept / new / lost split is illustrative until the customer-level view is built; the counts are from the page.">How many buyers came back?</h2>
+      <p class="hint">Pick a month. Active customers this year against the same month last year.</p>
+      <div class="ftabs" id="ubm"></div><div id="ub"></div>
+    </div></section>
+  </div>
+</div>
+  <div class="pane" data-pane="price">
+  <div class="phead"><a class="back" data-go="overview">‹ Overview</a><div><h2 class="p2">Prices</h2><p class="q">How much do customers pay per lens?</p></div></div>
+  <section class="insights i3" id="pins"></section>
+  <section class="row r2" id="aspgrid"></section>
+  <section class="row r2"><div class="card">
+      <h2 data-note="AT IOL = the AT IOL product groups of <b>sales_head_sales</b>; share = AT IOL sales ÷ IOL sales of the month. <b>To confirm:</b> the group list that counts as AT IOL.">How much comes from premium lenses?</h2>
+      <p class="hint">The number above each bar is the share of sales from premium lenses.</p>
+      <svg id="atiol" viewBox="0 0 470 235" width="100%" role="img" aria-label="AT IOL trend"></svg>
+      <div class="legend"><span style="--c:#0097A7">AT IOL</span><span style="--c:#C0CEEE">Rest of IOL</span></div>
+      <div class="sect">Share of sales by family, December</div>
+      <svg id="atshare" viewBox="0 0 470 70" width="100%"></svg>
+    </div><div class="card">
+    <h2 data-note="From the Tableau ASP page: sales ÷ quantity per delivery customer, MTD December. Mixed families, so compare customers within a family before acting. Source: sales_head_sales.">Average price by customer · December</h2>
+    <p class="hint">Compare the same type of lens before deciding who gets a discount.</p>
+    <div id="casp"></div></div></section>
+</div>
+  <div class="pane" data-pane="samples">
+  <div class="phead"><a class="back" data-go="overview">‹ Overview</a><div><h2 class="p2">Samples</h2><p class="q">Which customers ordered after trying a sample?</p></div></div>
+  <section class="insights i3" id="sins"></section>
+  <section class="row r2">
+    <div class="card"><h2 data-note="Tableau IOL Sample Details, MTD December: samples given, customers sampled, customers activated (placed an order) and quantity ordered, by zone. Source to confirm: Salesforce sample records in silver.">From sample to order, by zone</h2>
+      <p class="hint">December to date. Count each buyer once, even if they received more than one sample.</p><div class="fun" id="fun"></div><div class="sect">Ordered % by zone</div><svg id="zact" viewBox="0 0 470 150" width="100%"></svg></div>
+    <div class="card"><h2 data-note="Visible rows of the Tableau sample table grouped by employee (the first 22 of 87 samples). The full build groups all rows.">Orders by team member</h2>
+      <p class="hint">Only 22 of the 87 samples are in this team list.</p><div id="team"></div></div>
+  </section>
+  <div class="card"><div class="chead"><div><h2>Who is still deciding?</h2><p class="hint">Oldest first. A sample older than 10 days with no order needs a call.</p></div></div><div id="notord"></div></div>
+</div>
+  <div class="pane" data-pane="act">
+  <h2 class="h3">Orders and stock</h2><div class="tip6" id="orderTip"></div><section class="focus" id="more">
+    <div class="card fl">
+      <h2 data-note="<b>ov.pulse_open_orders_sum</b> (silver sale orders, refreshed nightly; the Appa Pulse open-orders cards read it). Age = days since order date. <b>To check:</b> its family / product columns, so orders can be cut to IOL.">Open Orders</h2>
+      <p class="hint">These orders have not been billed yet.</p>
+      <div class="tot2"><span id="oo-total">₹5.4 Cr</span> <small id="oo-sub">open orders · all ages</small></div>
+      <div class="sect" style="margin-top:6px">Age of the order <span style="text-transform:none;font-weight:500;color:var(--text-muted)">· days since it was placed</span></div>
+      <div class="ftabs" id="oo-age" role="group" aria-label="Age of the order"></div>
+      <div class="stk" id="oo-agebar"></div><div class="stkl" id="oo-agekey"></div>
+      <div class="sect">By family</div>
+      <div class="stk" id="oo-fambar"></div><div class="stkl" id="oo-famkey"></div>
+      <div class="sub" id="oo-over" style="margin-top:6px"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border-light)"><button class="btn" id="oo-xls" type="button">Download Excel</button><span class="srcnote" id="oo-note" style="margin:0;flex:1;min-width:180px"></span></div>
+      
+    </div>
+    <div class="card fl">
+      <h2 data-note="Ready stock per model from the <b>IOL Locator</b> (IOL inventory; the client’s Ready / Not ready rule), not from silver. <b>To build:</b> model → sub group map. Months of cover = Ready units ÷ average monthly sales.">FG stock for the products </h2>
+      <p class="hint"><span id="stockPeriod"></span> · Five biggest product gaps</p>
+      <div id="sup"></div>
+      <div class="srcnote">Confirm local availability before promoting a product. Ask production for replenishment dates on unavailable lines.</div>
+    </div>
+    <div class="card fl">
+      <h2 data-note="Forecast = <b>sandop.forecast_entries</b> of the current S&OP cycle (IOL by sub group; February and March are the two tentative months). Needed = (annual target − sales so far) ÷ months left. Today’s pace = sales ÷ days gone × days left.">The Road to our Target</h2>
+      <p class="hint">Compare expected sales with what we need each month. February and March are early estimates.</p>
+      <svg id="outlook" viewBox="0 0 330 200" width="100%" role="img" aria-label="Outlook"></svg>
+      <div class="sub">We expect to finish at <b>₹238 Cr (94% of target)</b>, ₹15 Cr short. If daily sales stay the same, we will reach about ₹212 Cr (84%).</div>
+    </div>
+    <div class="card fl">
+      <h2 data-note="<b>ov.sales_head_versa_contracts</b>: committed value for AT IOL + IOL per contract, start and end dates, set against <b>sales_head_sales</b> of the account since the contract start. Same accounts as Tableau’s ‘List of Accounts Contracted’.">Contract customers</h2>
+      <p class="hint">Accounts that committed to buy IOL, against what they bought.</p>
+      <div class="tot2">71% <small>of committed value bought</small></div>
+      <div class="prog"><i style="width:71%"></i></div>
+      <div class="sub">612 contract accounts · <b>38 behind plan</b> · <b>9 end within 90 days</b></div>
+      <ul>
+        <li><span>Sankar Foundation, Visakhapatnam<em>committed ₹60.0 L · bought ₹31.4 L</em></span><strong>52%</strong></li>
+        <li><span>Pushpagiri Vitreo Retina Inst.<em>committed ₹42.0 L · bought ₹25.2 L</em></span><strong>60%</strong></li>
+        <li><span>Eye Foundation Ltd<em>committed ₹36.0 L · ends 31 Jan</em></span><strong>74%</strong></li>
+      </ul>
+      
+    </div>
+  </section>
+  </div>
+  <div class="pane" data-pane="team"><div class="phead"><a class="back" data-go="overview">‹ Overview</a><div><h2 class="p2">Team calls</h2><p class="q">December · Team figures cover 22 of 87 samples. The call list is also partial.</p></div></div>
+<div class="card"><h2>Who needs to follow up?</h2><p class="hint">Select a team member to see their calls. The numbers below show buyers who ordered after a trial.</p><div id="teamList"></div></div>
+<div class="card"><div class="pair"><h2 id="callTitle">Calls to make</h2><div class="pair"><button class="btn" id="late12">Over 10 days</button><button class="btn" id="allCalls">Show all calls</button></div></div><div id="calls"></div></div></div>
+  <p class="note">OneView · Domestic IOL revenue · 15 December 2026 · Tableau extracts and illustrative data. Product and zone plans are calculated separately. Figures may differ across extracts.</p>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const el=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e};
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2);
+const sg=v=>(v>=0?'+':'−')+f2(Math.abs(v));
+const FAM=['Hydrophobic','Hydrophilic','PMMA'],FCOL=['#1B3A78','#0097A7','#F9A825'];
+
+/* ===== product data: name, family, YTD target-to-date, YTD sales, YTD growth %, quarter target, QTD sales, QTD growth % (Brand Wise page) ===== */
+const PR=[
+ ['Supraphob Regen',0,7.12,3.85,-2,2.79,1.34,11.3],['Supraphob Regen Trifocal',0,4.28,2.30,32,1.65,1.14,110.4],
+ ['Supraphob Toric',0,8.55,7.88,63,3.08,2.55,86.6],['Supraphob-Infocus',0,6.17,5.39,74,2.36,2.15,66.2],
+ ['Swiss Phob',0,14.98,8.22,-2,5.87,3.58,13.4],['Swiss Phob Toric',0,2.40,1.78,96,0.92,0.78,143.7],
+ ['Non Pre-Loaded Supraphob',0,35.71,29.45,-11,14.57,12.19,-5.3],['Superphob',0,34.16,29.43,11,12.02,10.06,25.5],
+ ['Supraphob BBY Lens',0,6.75,4.93,16,2.63,1.81,19.2],['Supraphob Lens - Preloaded',0,32.79,30.24,8,12.21,10.46,20.2],
+ ['Multi-Diff Foldable',1,0.34,0.40,-17,0.12,0.11,-29.6],['RIL Toric',1,1.34,0.41,24,0.50,0.08,-36.9],
+ ['RIL (Phakic)',1,0.58,0.10,-20,0.23,0.04,-2.0],['Acryfold',1,9.99,10.60,-10,3.82,3.44,-8.9],
+ ['CM-T Flex',1,0.62,0.45,18,0.23,0.14,29.3],['Galaxy Fold',1,1.58,1.15,-16,0.60,0.39,-2.8],
+ ['Naspro',1,6.45,4.39,-11,2.38,1.38,-17.0],['Naspro Bby Lens',1,0.69,0.84,-4,0.27,0.26,-5.8],
+ ['Single Piece Appa Lens',2,2.67,3.98,16,0.77,1.57,47.3],['Single Piece Liberty',2,2.52,2.80,2,0.97,0.89,0.6],
+ ['Liberty Iris Claw Lens',2,0.61,0.75,-1,0.22,0.25,10.1],['Swiss Lens',2,0.63,0.52,-44,0.23,0.12,-57.7]];
+/* s = sales so far, exp = where we should be today (target pro-rated for month and quarter), g = growth vs last year, py = last year */
+function prods(k){
+ return PR.map(r=>{let s,exp,g;
+  if(k==='YTD'){s=r[3];exp=r[2];g=r[4];}
+  else if(k==='QTD'){s=r[6];exp=r[5]*.83;g=r[7];}
+  else{s=r[6]*.2406;exp=r[5]*.3436*.48;g=r[7];}
+  return {n:r[0],f:r[1],s,exp,g,gap:s-exp,py:s/(1+g/100)};});
+}
+
+const OO={MTD:2.9,QTD:5.4,YTD:5.4}; // open orders not yet billed, deliverable in the period (illustrative)
+const D={
+ MTD:{name:'Month',label:'December 2026',days:'15 of 31 days',elapsed:48,left:16,dd:15,tot:{s:13.25,t:23.63,py:10.97},
+  zone:[['Zone-1',1.90,1.2],['Zone-2',1.30,0.85],['Zone-3',2.40,2.89],['Zone-4',2.87,2.08],['Zone-5',3.70,3.19],['Zone-6',1.08,0.76]],
+  flow:[['Bought more',2.1,'grow',4.4,6.5],['Bought the same',0,'steady',2.85,2.85],['Bought less',0,'shrink',3.3,2.5],['Stopped buying',0,'lost',0.42,0],['New customers',0,'new',0,1.4]],tcScale:1},
+ QTD:{name:'Quarter',label:'Q3 FY26-27',days:'76 of 92 days',elapsed:83,left:16,dd:76,tot:{s:55.06,t:68.78,py:47.97},
+  zone:[['Zone-1',8.3,8.6],['Zone-2',9.1,7.7],['Zone-3',8.0,9.7],['Zone-4',11.6,7.9],['Zone-5',10.2,7.9],['Zone-6',7.86,6.17]],
+  flow:[['Bought more',0,'grow',20.5,26.7],['Bought the same',0,'steady',14.46,14.46],['Bought less',0,'shrink',12.0,9.8],['Stopped buying',0,'lost',1.01,0],['New customers',0,'new',0,4.1]],tcScale:4.1},
+ YTD:{name:'Year',label:'FY26-27',days:'259 of 365 days',elapsed:71,left:106,dd:259,tot:{s:150.78,t:253.02,py:143.56},
+  zone:[['Zone-1',24.6,25.8],['Zone-2',22.9,21.4],['Zone-3',24.8,29.9],['Zone-4',29.9,24.5],['Zone-5',27.5,24.2],['Zone-6',21.08,17.76]],
+  flow:[['Bought more',0,'grow',58.4,72.5],['Bought the same',0,'steady',41.28,41.28],['Bought less',0,'shrink',36.2,27.6],['Stopped buying',0,'lost',7.68,0],['New customers',0,'new',0,9.4]],tcScale:11.4}
+};
+const TOP=[['Rana Eye Hospital',12.16],['Sant Kabir Eye Hosp, UP',11.54],['Eye Foundation Limited',8.87],['Brosch Pharma Pvt Ltd',8.79],['Tanda Eye Hospital',8.36],['Modern Eye Care & Super Spec.',8.12],['Jawaharlal Rohatgi Memorial Eye',7.19],['Shree Dwarikadheesh Netra',7.13],['Pankaj Anantwar',6.63]];
+const TOPG=[18,9,-6,22,-12,4,-3,15,31];
+let cur='YTD',lens='cust',tmlens='prod',famSel=-1,showAll=false;
+
+/* ===== period tiles ===== */
+function paceClass(ach,el){const r=ach/el;return r>=1?'g':r>=.85?'a':'r'}
+const STATIC=true;if(STATIC)document.body.classList.add('static');
+function cu(root){root.querySelectorAll('.cu').forEach(n=>{const to=+n.dataset.to,dec=+(n.dataset.dec||0),pre=n.dataset.pre||'',suf=n.dataset.suf||'',sep=n.dataset.sep;
+  const fmt=v=>pre+(sep?Math.round(v).toLocaleString('en-IN'):v.toFixed(dec))+suf;
+  if(STATIC){n.textContent=fmt(to);return}
+  const t0=performance.now(),dur=1100;(function st(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);n.textContent=fmt(to*e);if(k<1)requestAnimationFrame(st)})(t0)});}
+function spark(s,py,dd){const N=14,mx=Math.max(s,py)*1.05,W=200,H=34,P=(f,fn)=>Array.from({length:N+1},(_,i)=>{const x=i/N;return [x*W,H-fn(x)*f/mx*H]});
+ const a=P(s,x=>Math.pow(x,1.12)),b=P(py,x=>Math.pow(x,.98)),pt=q=>q.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none"><path d="${pt(b)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="${pt(a)} L200,${H} L0,${H} Z" fill="rgba(0,151,167,.28)"/><path pathLength="1" d="${pt(a)}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="1" style="animation:draw 1.4s ease-out both"/></svg>`}
+const glyphs={
+ product:'M12 2 22 7 12 12 2 7Z M2 7v10l10 5 10-5V7M12 12v10M7 4.5l10 5',
+ customer:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4a4 4 0 0 1 0 7M18 14q4 1 4 7',
+ samples:'M9 3H5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4M9 2h6v4H9zM7 14l3 3 7-7',
+ pace:'M2 19l8-8 4 4 8-11M14 4h8v8',
+ chart:'M3 3v18h18M8 16V9m5 7V5m5 11v-4',
+ plan:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4'
+};
+function icon(k){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+glyphs[k]+'"/></svg>'}
+function brief(){
+ const d=D[cur],{s,py,t}=d.tot,rate=s/d.dd,need=(t-s)/d.left,end=rate*d.left+s,expected=ZPLAN[cur].reduce((a,b)=>a+b,0)*ZEXP[cur],gap=expected-s;
+ const [a,b]=prods(cur).sort((a,b)=>a.gap-b.gap),change=s-py-d.flow.find(x=>x[2]==='new')[4];
+ return {d,s,py,t,rate,need,end,expected,gap,a,b,change};
+}
+const mixSales=[14.63,13.30,13.25,15.98,15.33,17.05,19.08,20.35,12.78];
+function regionPriority(){
+ const ranked=D[cur].zone.map(([zone,sales],i)=>({zone,i,miss:ZPLAN[cur][i]*ZEXP[cur]-sales})).sort((a,b)=>b.miss-a.miss);
+ const first=ranked[0], second=ranked[1];
+ return {...first,second};
+}
+function comparison8(){
+ const m=D.MTD,dec=mixSales[8]/m.dd*100,nov=mixSales[7]/30*100;
+ function pair(title,x,y,now,before,unit){
+ const pct=(x/y-1)*100;
+ const line=(label,v)=>`<div class="line8"><span>${label}</span><i><em style="width:${100*v/Math.max(x,y)}%"></em></i><strong>₹${f2(v)} ${unit}</strong></div>`;
+ return `<div class="set8"><div class="pair"><b>${title}</b><strong class="trend8">${pct>=0?'↑':'↓'} ${f1(Math.abs(pct))}%</strong></div>${line(now,x)}${line(before,y)}</div>`;
+ }
+ return `<section class="compare8"><div class="pair"><h3>How is December doing?</h3><small>1–15 Dec</small></div>
+ ${pair('Daily sales vs last month',dec,nov,'1–15 Dec','1–30 Nov','L')}
+ ${pair('Total sales vs last year',m.tot.s,m.tot.py,'Dec 2026','Dec 2025','Cr')}
+ <details><summary>Reports differ by ₹${f2(Math.abs(m.tot.s-mixSales[8]))} Cr for December · Details</summary><p>Daily averages use the Prices report. December’s ₹${f2(mixSales[8])} Cr covers 15 days. November’s ₹${f2(mixSales[7])} Cr covers 30 days. The first 15 days of November are unavailable. L means lakh.</p><p>Yearly comparisons use the overview totals for 1–15 December in both years. The two reports disagree on December sales by ₹${f2(Math.abs(m.tot.s-mixSales[8]))} Cr. Check the source reports before using these figures for targets.</p></details></section>`;
+}
+function tiles(){
+ const z=regionPriority();
+ const {d,s,py,t,rate,need,end,expected,gap,a,b,change}=brief();
+ $('status12').innerHTML=`Sales are up ${f2((s/py-1)*100)}% <span>${gap>0?'but still below goal':'and ahead of goal'}.</span>`;
+ $('ptiles').innerHTML=Object.keys(D).map(k=>`<button class="period" data-k="${k}" aria-pressed="${k===cur}" title="${D[k].label}">${D[k].name} to date</button>`).join('');
+ $('ptiles').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;showAll=false;render();$('ptiles').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+ const contours=Array.from({length:26},(_,i)=>`<path d="M0 ${210+i*4}C200 ${160-i*6} 310 ${350-i*5} 500 ${80+i*6} S850 ${260-i*5} 970 ${i*8-60}"/>`).join('');
+ $('score').innerHTML=`<div class="bluePanel">
+ <svg viewBox="0 0 970 260" preserveAspectRatio="none" aria-hidden="true">${contours}</svg>
+ <div class="sales"><div><span class="eyebrow">Domestic sales · ${d.label}</span><div class="big">₹${f2(s)} <small>Cr</small></div>
+ <b class="lift">↑ ${f2((s/py-1)*100)}%</b> <span>vs ₹${f2(py)} Cr last year</span></div>
+ <div><span class="eyebrow">${gap>0?'Short of goal':'Above goal'} so far</span><div class="big">₹${f2(Math.abs(gap))} <small>Cr</small></div><span>Goal so far ₹${f2(expected)}&nbsp;Cr</span></div></div>
+ <div class="track"><i style="width:${100*s/t}%"></i><b style="left:${100*expected/t}%"></b></div>
+ <div class="pair"><span><strong>${f1(100*s/t)}%</strong> of ₹${f2(t)} Cr target</span><span>${d.left} days left</span></div>
+ <div class="call8"><div class="target8"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="14" r="10"/><circle cx="12" cy="14" r="6"/><path d="M12 14L24 2m-5 0v5h5"/></svg></div>
+ <div><strong>Start with ${z.zone} · ₹${f2(z.miss)} Cr short</strong><span>Ask each area lead which orders can ship this week.</span></div>
+ <button data-jump="zones" data-zone="${z.i}">See areas →</button></div>
+ </div>${comparison8()}`;
+ const cards=[
+ ['product','Product team','Two products are ₹'+f2(-a.gap-b.gap)+' Cr short',a.n+' and '+b.n+' are furthest behind. Check stock before offering them to more buyers.', 'See product gaps','gaps'],
+ ['customer','Sales team','Regular buyers spent ₹'+f2(Math.abs(change))+' Cr '+(change<0?'less':'more'),change<0?'Call buyers who cut their orders. Ask what changed and when they plan to buy again.':'Some buyers still ordered less. Ask which lenses they need for their next order.','See who bought less','recover'],
+ ['samples','Field team · December','41 of 56 have yet to order','Call the five listed buyers who have waited over 10 days. Ask how the trial went and what they need next.','See five calls to make','pending']];
+ $('priorities').innerHTML=cards.map(([k,tag,title,desc,link,action])=>`<article><div class="tagline">${icon(k)}${tag}</div><h3>${title}</h3><p>${desc}</p><button data-jump="${action}">${link} <span>→</span></button></article>`).join('');
+}
+let mode='drivers';
+$('views').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;flow()}};
+function flow(){
+ const d=D[cur],t=d.tot,s=$('flow');s.innerHTML='';
+ let lost=0,less=0,more=0,nw=0;
+ d.flow.forEach(g=>{if(g[2]==='lost')lost=-g[3];else if(g[2]==='shrink')less=g[4]-g[3];else if(g[2]==='grow')more=g[4]-g[3];else if(g[2]==='new')nw=g[4];});
+ const sub=t.py+lost+less+more,nrr=sub/t.py*100,grr=(t.py+lost+less)/t.py*100,nsh=nw/t.s*100;
+ const delta=t.s-t.py,existing=sub-t.py;
+ const money=x=>(x<0?'−':'+')+'₹'+f2(Math.abs(x))+' Cr';
+ $('flow-h').textContent=existing<0?'New buyers made up for lower sales to regular buyers.':'New and regular buyers both spent more than last year.';
+ const ST=[['Last year',t.py,'tot','#1B3A78',''],['Stopped buying',lost,'d','#C62828','Win back'],['Bought less',less,'d','#F57C00','Protect'],['Bought more',more,'d','#1565C0','Deepen'],['Last year’s customers, today',sub,'sub','#2A4F9F',''],['New customers',nw,'d','#0097A7','Acquire'],['This year',t.s,'tot','#1B3A78','']];
+ let run=0,lo=1e9,hi=0;ST.forEach(x=>{if(x[2]==='d'){run+=x[1];}else run=x[1];lo=Math.min(lo,run);hi=Math.max(hi,run);});
+ const pad=(hi-lo)*.55+.01,min=Math.max(0,lo-pad),max=hi+pad*.35,L=10,R=690,T=74,B=296,n=ST.length,w=(R-L)/n,bw=60,y=v=>B-(v-min)/(max-min)*(B-T);
+ el(s,'line',{x1:L,x2:R,y1:B,y2:B,stroke:'#C0CEEE'});
+ const wrap=nm=>{const out=[];let cur='';nm.split(' ').forEach(wd=>{if((cur+' '+wd).trim().length>13){out.push(cur);cur=wd}else cur=(cur+' '+wd).trim()});out.push(cur);return out};
+ run=0;const cx=i=>L+w*i+w/2;
+ ST.forEach((x,i)=>{
+  let a,b;if(x[2]==='d'){a=run;b=run+x[1];run=b}else{a=min;b=x[1];run=x[1]}
+  const top=Math.max(a,b),bot=Math.min(a,b),c=cx(i);
+  const r=el(s,'rect',{x:c-bw/2,y:y(top),width:bw,height:Math.max(3,y(bot)-y(top)),rx:4,fill:x[3],style:`cursor:pointer;animation:fadeUp .6s ${i*.09}s both`});el(r,'title',{},`${x[0]}: ${x[2]==='d'?sg(x[1]):f2(x[1])} Cr`);
+  const lbl=x[2]==='d'?sg(x[1]):f2(x[1]);
+  el(s,'text',{x:c,y:y(top)-7,'text-anchor':'middle','font-size':13,'font-weight':700,fill:x[2]==='d'?x[3]:'#1A1A2E'},lbl);
+  wrap(x[0]).forEach((ln,k)=>el(s,'text',{x:c,y:B+16+k*13,'text-anchor':'middle','font-size':11.5,'font-weight':x[2]==='d'?600:500,fill:'#1A1A2E'},ln));
+  if(x[4])el(s,'text',{x:c,y:B+16+wrap(x[0]).length*13+2,'text-anchor':'middle','font-size':10.5,'font-style':'italic',fill:x[3]},'→ '+x[4]);
+  if(i<n-1&&x[2]!=='sub')el(s,'line',{x1:c+bw/2,x2:cx(i+1)-bw/2,y1:y(run),y2:y(run),stroke:'#8A96A8','stroke-dasharray':'3 3'});
+  else if(x[2]==='sub')el(s,'line',{x1:c+bw/2,x2:cx(i+1)-bw/2,y1:y(sub),y2:y(sub),stroke:'#8A96A8','stroke-dasharray':'3 3'});
+ });
+ // bracket over the three "customers we already had" bars
+ const bx1=cx(1)-bw/2,bx2=cx(3)+bw/2,net=lost+less+more;
+ el(s,'path',{d:`M${bx1},46 L${bx1},40 L${bx2},40 L${bx2},46`,fill:'none',stroke:'#2A4F9F','stroke-width':1.5});
+ el(s,'text',{x:(bx1+bx2)/2,y:30,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#2A4F9F'},`Existing customers, net ${net<0?'−':'+'}₹${Math.abs(net).toFixed(2)} Cr`);
+ el(s,'text',{x:cx(4),y:y(sub)-24,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#2A4F9F'},`= ${nrr.toFixed(1)}% of last year`);
+ el(s,'text',{x:cx(5),y:30,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#0097A7'},'New business');
+ el(s,'text',{x:L,y:B+78,'font-size':10.5,fill:'#8A96A8'},`₹ Cr. The axis starts at ${min.toFixed(0)} so the steps can be seen; the ends are not drawn to scale.`);
+ const metric=(name,value,note,color)=>`<div><span>${name}</span><strong style="color:${color}">${money(value)}</strong><small>${note}</small></div>`;
+ $('sum').innerHTML=metric('New buyers',nw,'in new sales','#1b3a78')+metric('Regular buyers',existing,existing<0?'less than last year':'more than last year',existing<0?'#C62828':'#1565C0')+metric('Total change',delta,sg(delta/t.py*100)+'% overall','#1b3a78');
+ $('views').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode)});
+ $('water').hidden=mode!=='bridge';
+ const maxval=Math.max(-lost,-less,more,nw);
+ const row=(label,v,color)=>`<div class="driver"><span>${label}</span><div><i style="background:${color};width:${Math.abs(v)/maxval*49}%;${v<0?'right':'left'}:50%"></i></div><strong>${sg(v)}</strong></div>`;
+ $('compare').innerHTML=mode==='drivers'?`
+ <div class="driver driverhead"><span>Customer group</span><div>Decline <span>0</span> Gain</div><span>₹ Cr</span></div>
+ ${row('Stopped buying',lost,'#C62828')}${row('Bought less',less,'#F57C00')}${row('Bought more',more,'#1565C0')}${row('New customers',nw,'#1b3a78')}
+ <div class="totals">Last year ₹${f2(t.py)} Cr <span>→</span> This year ₹${f2(t.s)} Cr</div>`:mode==='mix'?`
+ ${ringChart([['Existing customers',sub],['New customers',nw]])}
+ <hr><p class="pair">Sales kept after extra orders <b>${f1(nrr)}%</b></p><p class="pair">Sales kept before extra orders <b>${f1(grr)}%</b></p>`:'';
+ $('next').innerHTML=`<strong>Regular buyers</strong> &nbsp; Some spent ₹${f2(more)} Cr more. Others spent ₹${f2(-lost-less)} Cr less or stopped buying.<div><button data-action="win">Who stopped buying? →</button><button data-action="save">Who bought less? →</button></div>`;
+ $('next').onclick=e=>{if(e.target.dataset.action){const btn=document.querySelector('#ftabs [data-f="'+e.target.dataset.action+'"]');btn.click();btn.focus({preventScroll:true});$('focuscard').scrollIntoView({block:'start'})}};
+}
+/* ===== B1: treemap, size = sales, colour = growth (blue up, orange/red down: safe for colour-blind users) ===== */
+function gcol(g){
+ if(g==null)return['#DDE3EF','#1A1A2E'];
+ if(g>=40)return['#1B3A78','#fff'];if(g>=15)return['#1565C0','#fff'];if(g>=5)return['rgba(21,101,192,.45)','#132D5E'];
+ if(g>-5)return['#DDE3EF','#1A1A2E'];if(g>-15)return['rgba(245,124,0,.5)','#1A1A2E'];if(g>-30)return['#F57C00','#fff'];return['#C62828','#fff'];
+}
+function squarify(items,x,y,w,h){
+ const tot=items.reduce((p,i)=>p+i.v,0),out=[];if(!items.length||w<=0||h<=0)return out;
+ items=items.slice().sort((a,b)=>b.v-a.v).map(i=>({...i,a:i.v/tot*w*h}));
+ let row=[];const worst=(r,side)=>{const s=r.reduce((p,i)=>p+i.a,0),mx=Math.max(...r.map(i=>i.a)),mn=Math.min(...r.map(i=>i.a));return Math.max(side*side*mx/(s*s),s*s/(side*side*mn))};
+ const place=r=>{const s=r.reduce((p,i)=>p+i.a,0);
+  if(w>=h){const cw=s/h;let yy=y;r.forEach(i=>{const ch=i.a/cw;out.push({...i,x,y:yy,w:cw,h:ch});yy+=ch});x+=cw;w-=cw;}
+  else{const rh=s/w;let xx=x;r.forEach(i=>{const cw=i.a/rh;out.push({...i,x:xx,y,w:cw,h:rh});xx+=cw});y+=rh;h-=rh;}};
+ while(items.length){const side=Math.min(w,h),it=items[0];
+  if(!row.length||worst(row.concat(it),side)<=worst(row,side)){row.push(it);items.shift();}else{place(row);row=[];}}
+ if(row.length)place(row);return out;
+}
+const GEO={'Zone-1':[['Hyderabad',.34,10],['Tamilnadu-North',.22,-6],['Tamilnadu-South',.26,4],['Vijayawada',.18,-8]],
+  'Zone-2':[['Karnataka',.55,5],['Kerala',.45,-3]],
+  'Zone-3':[['Bihar',.24,-8],['Cuttack',.14,3],['Kolkata-West Bengal',.30,-12],['North East',.16,-5],['Ranchi',.16,6]],
+  'Zone-4':[['Aurangabad',.16,8],['Madhya Pradesh',.17,-2],['Mumbai',.26,12],['Nagpur',.22,6],['Pune',.19,3]],
+  'Zone-5':[['Delhi',.24,-4],['Jalandhar',.12,9],['Lucknow',.20,11],['Lucknow Central',.05,0],['Meerut',.12,-6],['Varanasi',.15,7],['Zirakpur',.12,2]],
+  'Zone-6':[['Gujarat',.58,6],['Rajasthan',.42,-5]]};
+const ZPLAN={YTD:[41.0,38.0,45.0,46.0,44.0,39.02],QTD:[11.0,11.4,12.9,11.8,11.4,10.28],MTD:[3.90,2.40,5.58,3.95,5.73,2.07]},ZEXP={YTD:.7186,QTD:.83,MTD:.48};
+let lensP='prod',base='plan',view='list';
+function leaves(){
+ const d=D[cur];
+ if(lensP==='prod')return{groups:FAM,col:i=>FCOL[i],items:prods(cur).map(p=>({n:p.n,gi:p.f,s:p.s,exp:p.exp,py:p.py}))};
+ const items=[];
+ d.zone.forEach((z,zi)=>{const w=GEO[z[0]],zs=z[1],zpy=z[2],zexp=ZPLAN[cur][zi]*ZEXP[cur];
+  const pw=w.map(a=>a[1]*(1-a[2]/60)),ps=pw.reduce((p,x)=>p+x,0);
+  const raw=w.map((a,i)=>({n:a[0],s:zs*a[1],py:zs*a[1]/(1+(((zs/zpy-1)*100)+a[2])/100),exp:zexp*pw[i]/ps})),k=zpy/raw.reduce((p,x)=>p+x.py,0);
+  raw.forEach(x=>items.push({n:x.n,gi:zi,s:x.s,exp:x.exp,py:x.py*k}));});
+ return{groups:d.zone.map(z=>z[0]),col:()=>'#2A4F9F',items};
+}
+const mval=it=>base==='plan'?it.s-it.exp:it.s-it.py, mpct=it=>base==='plan'?(it.s/it.exp-1)*100:(it.s/it.py-1)*100;
+function panel(){
+ const d=D[cur],L=leaves();
+ if(famSel>=L.groups.length)famSel=-1;
+ const prod=lensP==='prod',plan=base==='plan',period={YTD:'This financial year',QTD:'This quarter',MTD:'This month'}[cur];
+ const sel=L.items.filter(x=>famSel<0||x.gi===famSel);
+ const subject=famSel<0?(prod?'All products':'All zones'):L.groups[famSel];
+ const groupNames=[prod?'All products':'All zones',...L.groups];
+ $('fchips').innerHTML=groupNames.map((n,i)=>{
+ const delta=L.items.filter(x=>!i||x.gi===i-1).reduce((a,x)=>a+mval(x),0);
+ return `<button type="button" class="fc ${famSel===i-1?'on':''}" aria-pressed="${famSel===i-1}" data-f="${i-1}">${n}<b>${sg(delta)} Cr</b></button>`
+ }).join('');
+ $('fchips').querySelectorAll('button').forEach(c=>c.onclick=()=>{famSel=+c.dataset.f;showAll=false;panel();$('fchips').querySelector('.on').focus({preventScroll:true})});
+ document.querySelectorAll('#gaps7 .seg button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')));
+ $('dvwrap').hidden=view!=='list';$('tm').style.display=view==='map'?'':'none';$('scale').style.display=view==='map'?'':'none';
+ $('all7').hidden=!prod;
+ const list=sel.map(x=>({...x,gap:mval(x)})).sort((a,b)=>a.gap-b.gap);
+ const low=list.filter(x=>x.gap<0),high=list.filter(x=>x.gap>=0).reverse();
+ const total=rows=>rows.reduce((v,x)=>v+x.gap,0),loss=-total(low),gain=total(high),net=gain-loss;
+ const money=v=>'₹'+f2(Math.abs(v))+' Cr';
+ const prefix=plan?(net<0?'Short by':'Ahead by'):(net<0?'Down by':'Up by');
+ const top=low.slice(0,2),amount=-total(top);
+ const reason=top.length?`${top.map(x=>x.n).join(' and ')} ${plan?'missed '+(top.length===1?'its goal':'their goals')+' by':'sold'} <b>${money(amount)}${plan?(top.length===1?'':' in total'):' less than last year'}</b>.`:`Every ${prod?'product':'area'} matched or beat ${plan?'its goal':'last year’s sales'}.`;
+ $('story7').innerHTML=`<div class="kicker7">${period} so far · ${subject}</div>
+ <div class="big7">${Math.abs(net)<.005?(plan?'Right on goal':'Same as last year'):prefix+' '+money(net)}</div>
+ <div class="reason7">${reason}</div>
+ <div class="math7"><span>${plan?'Below goal':'Lost sales'} <b>${money(loss)}</b></span><span>${plan?'Above goal':'Extra sales'} <b>${money(gain)}</b></span></div>`;
+ $('dv-h').textContent=(view==='map'?'Bigger boxes mean more sales. Select a box for details. ':'')+(prod?'Only listed products are counted. '+(cur==='MTD'?'Monthly figures are estimates. ':''):'Area figures are estimates. ')+(plan?'Goals cover the days up to 15 Dec.':'We compare the same days last year.')+' Cr = crore.';
+ if(view==='list')ranked(L,list,low,high);else mapView(L,sel);
+}
+function ranked(L,list,low,high){
+ const plan=base==='plan',prod=lensP==='prod',mx=Math.max(...list.map(p=>Math.abs(p.gap)),.01);
+ const visibleLow=showAll?low:low.slice(0,3),visibleHigh=showAll?high:high.slice(0,2);
+ const row=p=>{
+ const neg=p.gap<0,change=p.s-p.py,fromGoal=p.s-p.exp;
+ const word=plan?(neg?'short':'over'):(neg?'less':'more');
+ const width=Math.abs(p.gap)/mx*49;
+ const tip=fromGoal<0&&change>=0?'Sales grew, but we still missed the goal. Check which orders can be delivered sooner.':fromGoal<0?'Sales fell and missed the goal. Check stock first, then ask regular buyers why they ordered less.':change<0?'We beat the goal but sold less than last year. Ask which buyers cut their orders.':'Ask the team what helped sales and try it in another area.';
+ return `<details class="unit7 ${neg?'minus7':'plus7'}" data-item="${p.n}"><summary>
+ <span class="nm7">${p.n}${prod?'':' <small>· '+L.groups[p.gi]+'</small>'}</span>
+ <span class="bar7" aria-hidden="true"><i style="width:${width}%"></i></span>
+ <span class="value7">${Math.abs(p.gap)<.005?'Even':'₹'+f2(Math.abs(p.gap))+' Cr '+word}</span></summary>
+ <div class="detail7"><div><span>Sold<b>₹${f2(p.s)} Cr</b></span><span>Goal<b>₹${f2(p.exp)} Cr</b></span><span>Last year<b>₹${f2(p.py)} Cr</b></span></div>
+ <p>${Math.round(p.s/p.exp*100)}% of goal · ${f1(Math.abs(change/p.py*100))}% ${change<0?'less':'more'} than last year</p>
+ <b>Next step</b> &nbsp;${tip}</div></details>`
+ };
+ const group=(name,rows,n)=>rows.length?`<div class="group7"><strong>${name}</strong><span>${rows.length===n?n:'Top '+rows.length+' of '+n}</span></div>`+rows.map(row).join(''):'';
+ $('dv').innerHTML='<div style="margin:10px 0 0;color:#4A5568;font-size:12px">Select a row to see sales, goal and what to do next.</div>'+group(plan?'Below goal':'Sold less than last year',visibleLow,low.length)+group(plan?'At or above goal':'Matched or beat last year',visibleHigh,high.length);
+ const more=$('dv-more');more.hidden=low.length<=3&&high.length<=2;
+ more.textContent=showAll?'Show fewer ↑':`Show all ${list.length} ${prod?'products':'areas'} ↓`;
+ more.onclick=()=>{showAll=!showAll;panel();if(!showAll)$('story7').scrollIntoView({block:'nearest'})};
+}
+function mapView(L,sel){
+ const box=$('tm'),W=box.clientWidth,Hh=box.clientHeight;box.innerHTML='';
+ const gs=L.groups.map((n,i)=>{const it=sel.filter(x=>x.gi===i&&x.s>0);const s=it.reduce((a,x)=>a+x.s,0),ref=it.reduce((a,x)=>a+(base==='plan'?x.exp:x.py),0);
+  return{name:n,gi:i,v:s,g:(s/(ref||1)-1)*100,items:it.map(x=>({name:x.n,v:x.s,g:mpct(x)}))}}).filter(g=>g.items.length);
+ if(!W||!Hh)return;const fr=squarify(gs.map(g=>({...g})),0,0,W,Hh);
+ fr.forEach(f=>{const fd=document.createElement('div');fd.className='tmf';fd.style.cssText=`left:${f.x+1}px;top:${f.y+1}px;width:${f.w-2}px;height:${f.h-2}px`;
+  fd.innerHTML=f.w<200?`<em>${f.name}</em>`:`<em>${f.name} · ₹${f1(f.v)} Cr · ${f.g>=0?'+':''}${Math.round(f.g)}%</em>`;box.appendChild(fd);
+  squarify(f.items,f.x+3,f.y+19,f.w-6,f.h-23).forEach(t=>{const [bg,tx]=gcol(t.g),td=document.createElement('div');td.className='tmt';
+   td.style.cssText=`left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${bg};color:${tx};animation-delay:${Math.floor(Math.random()*350)}ms`;
+   td.title=`${t.name}: ₹${f2(t.v)} Cr · ${t.g>=0?'+':''}${Math.round(t.g)}% ${base==='plan'?'against plan':'against last year'}`;
+   if(t.w>78&&t.h>40)td.innerHTML=`<b>${t.name}</b><span>₹${f1(t.v)} Cr · ${t.g>=0?'+':''}${Math.round(t.g)}%</span>`;
+   else if(t.w>44&&t.h>24)td.innerHTML=`<b style="font-size:10.5px">${t.g>=0?'+':''}${Math.round(t.g)}%</b>`;
+   td.tabIndex=0;td.setAttribute('role','button');td.setAttribute('aria-label',td.title);
+   td.onclick=()=>{document.querySelector('#c-view [data-v=list]').click();showAll=true;panel();const row=[...$('dv').querySelectorAll('details')].find(e=>e.dataset.item===t.name);if(row){row.open=true;row.querySelector('summary').focus();row.scrollIntoView({block:'center'})}};
+   td.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();td.click()}};box.appendChild(td);});});
+ const S=[['#C62828','< −30%'],['#F57C00','−30 to −15'],['rgba(245,124,0,.5)','−15 to −5'],['#DDE3EF','−5 to +5'],['rgba(21,101,192,.45)','+5 to +15'],['#1565C0','+15 to +40'],['#1B3A78','> +40%']];
+ $('scale').innerHTML='<span>Behind</span>'+S.map(x=>`<i style="background:${x[0]}" title="${x[1]}"></i>`).join('')+'<span>Ahead</span><span style="margin-left:auto;color:var(--muted)">'+(base==='plan'?'Sales against where we should be today':'Growth against last year')+'</span>';
+}
+/* ===== B2 and C: unchanged logic from v2, colours reduced to the One View set ===== */
+function topCust(){
+ const d=D[cur],sc=d.tcScale,mx=TOP[0][1]*sc;
+ $('tc-h').textContent=`${d.name} to date, in ₹ lakh. The ${TOP.length} listed make up ${Math.round(TOP.reduce((p,x)=>p+x[1]*sc,0)/100/d.tot.s*100)}% of sales. Percentages show the change from last year. ${cur==="MTD"?"":"These amounts are estimates."}`;
+ $('tc').innerHTML=TOP.map((c,i)=>`<div class="tc"><div class="n"><i style="width:${c[1]*sc/mx*100}%"></i><span>${c[0]}</span></div><b>${(c[1]*sc).toFixed(1)}L <span class="${TOPG[i]>=0?'up':'dn'}" style="font-size:10.5px;font-family:var(--font)">${TOPG[i]>=0?'▲':'▼'}${Math.abs(TOPG[i])}%</span></b></div>`).join('');
+}
+function supply(){ $('stockPeriod').textContent=D[cur].name+' to date';
+ const P=prods(cur).filter(p=>p.gap<0).sort((a,b)=>a.gap-b.gap).slice(0,5);
+ const ST={'Swiss Phob':['b','Stock ready · 9,800 units','review demand'],'Non Pre-Loaded Supraphob':['a','Low · 2.1 months cover','watch supply'],
+  'Superphob':['b','Stock ready · 14,300 units','review demand'],'Supraphob Regen':['r','Not ready · 0 units','review supply'],'Supraphob Lens - Preloaded':['b','Stock ready · 11,200 units','review demand']};
+ $('sup').innerHTML=P.map(p=>{const st=ST[p.n]||['a','Stock unconfirmed','check availability'];
+  return `<div class="sup"><span><b>${p.n}</b></span><strong class="dn">${sg(p.gap)} Cr</strong><em><i class="chipx ${st[0]}">${st[2]}</i> ${st[1]}</em></div>`}).join('');
+}
+function outlook(){
+ const s=$('outlook');s.innerHTML='';
+ const M=[['16–31 Dec',9.9,15.1],['Jan',24.1,29.3],['Feb*',25.5,29.3],['Mar*',27.8,29.3]],L=34,R=324,T=18,B=150,w=(R-L)/M.length,y=v=>B-v/34*(B-T);
+ [0,10,20,30].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:'#DDE3EF'});el(s,'text',{x:L-5,y:y(v)+4,'text-anchor':'end','font-size':10,fill:'#8A96A8'},v)});
+ M.forEach((m,i)=>{const cx=L+w*i+w/2,bw=34;
+  el(s,'rect',{x:cx-bw/2,y:y(m[2]),width:bw,height:B-y(m[2]),fill:'none',stroke:'#C62828','stroke-dasharray':'4 3',rx:3});
+  el(s,'rect',{x:cx-bw/2,y:y(m[1]),width:bw,height:B-y(m[1]),fill:i>1?'#C0CEEE':'#1B3A78',rx:3});
+  el(s,'text',{x:cx,y:y(m[2])-5,'text-anchor':'middle','font-size':10,fill:'#C62828'},'need '+m[2].toFixed(1));
+  el(s,'text',{x:cx,y:y(m[1])+14,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill:i>1?'#132D5E':'#fff'},m[1].toFixed(1));
+  el(s,'text',{x:cx,y:B+14,'text-anchor':'middle','font-size':11,fill:'#4A5568'},m[0]);});
+ el(s,'text',{x:L,y:186,'font-size':10.5,fill:'#8A96A8'},'₹ Cr · Blue shows expected sales. Red shows the goal.');
+}
+const tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
+document.addEventListener('mouseover',e=>{const h=e.target.closest('[data-note]');if(!h){tip.style.display='none';return}tip.innerHTML=h.getAttribute('data-note');tip.style.display='block';});
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){tip.style.left=Math.min(e.clientX+14,Math.max(8,innerWidth-400))+'px';tip.style.top=(e.clientY+16)+'px'}});
+function render(){tiles();zoneChart();flow();panel();topCust();supply();focusRows()}
+[['c-lens',v=>{lensP=v;famSel=-1;showAll=false}],['c-base',v=>{base=v}],['c-view',v=>{view=v}]].forEach(([id,fn])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{fn(b.dataset.v);showAll=false;document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));panel()}));
+window.addEventListener('resize',()=>{if(view==='map')panel()});
+
+(function atiol(){
+ const s=$('atiol'),M=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+ tot=mixSales,at=[2.67,3.12,3.02,3.49,3.22,3.04,3.93,4.75,3.12];
+ const L=10,R=462,T=36,B=190,w=(R-L)/M.length,bw=34,y=v=>B-v/24*(B-T);
+ M.forEach((m,i)=>{const cx=L+w*i+w/2;
+  el(s,'rect',{x:cx-bw/2,y:y(tot[i]),width:bw,height:B-y(tot[i]),fill:'#C0CEEE',rx:3});
+  el(s,'rect',{x:cx-bw/2,y:y(at[i]),width:bw,height:B-y(at[i]),fill:'#0097A7',rx:3});
+  el(s,'text',{x:cx,y:y(tot[i])-18,'text-anchor':'middle','font-size':11.5,'font-weight':700,fill:'#0097A7'},Math.round(at[i]/tot[i]*100)+'%');
+  el(s,'text',{x:cx,y:y(tot[i])-5,'text-anchor':'middle','font-size':10,fill:'#4A5568'},tot[i].toFixed(1));
+  el(s,'text',{x:cx,y:y(at[i])+13,'text-anchor':'middle','font-size':9.5,fill:'#fff','font-weight':600},at[i].toFixed(1));
+  el(s,'text',{x:cx,y:B+15,'text-anchor':'middle','font-size':11,fill:'#4A5568'},m);});
+ el(s,'text',{x:L,y:228,'font-size':11,fill:'#8A96A8'},'₹ Cr: blue = AT IOL, light = all IOL; % = AT IOL share. Dec is to the 15th.');
+ const t=$('atshare');
+ [['Hydrophobic',27,3.03,11.21],['Hydrophilic',6,0.09,1.57]].forEach((f,i)=>{const yy=4+i*32;
+  el(t,'text',{x:0,y:yy+16,'font-size':12,'font-weight':600,fill:'#1A1A2E'},f[0]);
+  el(t,'rect',{x:100,y:yy+3,width:230,height:16,rx:5,fill:'#EEF2FB'});
+  el(t,'rect',{x:100,y:yy+3,width:230*f[1]/40,height:16,rx:5,fill:'#0097A7'});
+  el(t,'text',{x:338,y:yy+16,'font-size':12,'font-weight':700,fill:'#0097A7'},f[1]+'%');
+  el(t,'text',{x:372,y:yy+16,'font-size':10.5,fill:'#8A96A8'},'₹'+f[2]+' of ₹'+f[3]+' Cr');});
+})();
+(function users(){
+ const s=$('users'),M=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+ cy=[4931,4546,4514,4938,4812,4922,4797,4673,4863],py=[5287,4938,4812,4965,4989,4951,5071,5155,5566];
+ const L=34,R=434,T=22,B=200,w=(R-L)/M.length,y=v=>B-v/6000*(B-T);
+ [0,1500,3000,4500,6000].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:'#DDE3EF'});el(s,'text',{x:L-5,y:y(v)+4,'text-anchor':'end','font-size':10,fill:'#8A96A8'},v)});
+ M.forEach((m,i)=>{const cx=L+w*i+w/2;
+  el(s,'rect',{x:cx-10,y:y(py[i]),width:9,height:B-y(py[i]),fill:'#C0CEEE',rx:2});
+  el(s,'rect',{x:cx+1,y:y(cy[i]),width:9,height:B-y(cy[i]),fill:'#1B3A78',rx:2});
+  el(s,'text',{x:cx,y:B+14,'text-anchor':'middle','font-size':10.5,fill:'#4A5568'},m);
+  const d=cy[i]-py[i];el(s,'text',{x:cx,y:y(Math.max(cy[i],py[i]))-5,'text-anchor':'middle','font-size':9.5,'font-weight':600,fill:d<0?'#C62828':'#2E7D32'},(d>0?'+':'')+d);});
+ el(s,'text',{x:L,y:232,'font-size':10.5,fill:'#8A96A8'},'December covers the first 15 days.');
+})();
+(function newlost(){
+ const n=$('newc'),F=[['Hydrophobic',2019],['Hydrophilic',1622],['PMMA',1385],['Disposable',156]];
+ F.forEach((f,i)=>{const yy=i*26;
+  el(n,'text',{x:0,y:yy+16,'font-size':11.5,'font-weight':600,fill:'#1A1A2E'},f[0]);
+  el(n,'rect',{x:84,y:yy+3,width:300*f[1]/2019,height:16,rx:4,fill:'#1565C0'});
+  el(n,'text',{x:90+300*f[1]/2019,y:yy+16,'font-size':11.5,'font-weight':700,fill:'#1565C0'},f[1].toLocaleString('en-IN'));});
+ const d=$('deg'),G=[['Hydrophobic',2482,364,'61,111'],['Hydrophilic',1855,344,'51,966'],['PMMA',1040,110,'20,365'],['Disposable',20,1,'207']];
+ G.forEach((g,i)=>{const yy=i*36,sc=230/2846;
+  el(d,'text',{x:0,y:yy+16,'font-size':11.5,'font-weight':600,fill:'#1A1A2E'},g[0]);
+  el(d,'rect',{x:84,y:yy+3,width:Math.max(2,g[1]*sc),height:16,fill:'#F57C00',rx:3});
+  el(d,'rect',{x:84+g[1]*sc,y:yy+3,width:Math.max(2,g[2]*sc),height:16,fill:'#C62828',rx:3});
+  el(d,'text',{x:90+(g[1]+g[2])*sc,y:yy+16,'font-size':11,fill:'#4A5568'},(g[1]+g[2]).toLocaleString('en-IN'));
+  el(d,'text',{x:84,y:yy+30,'font-size':9.5,fill:'#8A96A8'},'customers down · '+g[3]+' units fewer');});
+})();
+
+
+/* ===== v4 additions ===== */
+const FOC={
+ save:{max:31,rows:[['Eye Foundation Ltd (184678)','TBM Arunkumar S','bought ₹30.6 L last year, nothing since April','r',30.9,'−₹30.9 L'],['Sankar Foundation, Visakhapatnam','TBM Raju AA','contract account','b',23.1,'−₹23.1 L'],['Pushpagiri Vitreo Retina Institute','TBM Raju AA','Acryfold down ₹8.4 L','a',9.8,'−₹9.8 L']]},
+ win:{max:13.1,rows:[['Taraka Rama Medical & General Stores','TBM Karthik Siva','7 products','r',13.05,'−₹13.1 L'],['KC Eye Care, Srikakulam','TBM Raju AA','BBY Lens was ₹5.6 L','r',6.44,'−₹6.4 L'],['The District Drug Warehouse','TBM Arunkumar S','Heera Fold and Heera Lens','a',4.39,'−₹4.4 L']]},
+ grow:{max:12.2,rows:[['Rana Eye Hospital','buys ₹12.2 L this month','Hydrophobic only, no AT IOL','b',12.2,'AT IOL 0'],['Sant Kabir Eye Hosp, UP','buys ₹11.5 L this month','Hydrophobic only, no AT IOL','b',11.5,'AT IOL 0'],['Eye Foundation Limited','buys ₹8.9 L this month','AT IOL only 4%','',8.9,'4%'],['Brosch Pharma Pvt Ltd','buys ₹8.8 L this month','AT IOL only 6%','',8.8,'6%'],['Tanda Eye Hospital','buys ₹8.4 L this month','AT IOL only 3%','',8.4,'3%']]},
+ conv:{max:13,rows:[['Amol Ashokrao, Nashik','Supraphob-Infocus','sampled 2 Dec','r',13,'13 days'],['Suryakumar, Madurai','Swiss Phob','sampled 3 Dec','r',12,'12 days'],['Rafa Medicals, Madurai','Swiss Phob Toric','sampled 3 Dec','r',12,'12 days'],['Balamurugan V, Trichy','Supraphob-Infocus','sampled 3 Dec','r',12,'12 days'],['Jamuna Sewa, Varanasi','Supraphob Regen','sampled 7 Dec','a',8,'8 days']]}};
+let foc='save';
+function focusRows(){
+ const F=FOC[foc],col={save:'#C62828',win:'#F57C00',grow:'#0097A7',conv:'#1565C0'}[foc];
+ $('frows').innerHTML=F.rows.map((r,i)=>`<div class="fr" style="animation-delay:${i*70}ms"><span class="rk">${i+1}</span><span><div class="nm">${r[0]}</div><div class="sb">${r[1]} ${r[2]?`<i class="tagv ${r[3]}">${r[2]}</i>`:''}</div></span><span class="bb"><i style="width:${r[4]/F.max*100}%;background:${col};animation-delay:${i*70+200}ms"></i></span><strong>${r[5]}</strong></div>`).join('');
+}
+document.querySelectorAll('#ftabs button').forEach(b=>b.onclick=()=>{foc=b.dataset.f;document.querySelectorAll('#ftabs button').forEach(x=>x.classList.toggle('on',x===b));focusRows()});
+function go(t){
+ document.querySelector('[data-t="'+t+'"]').scrollIntoView({inline:'nearest',block:'nearest'});
+ document.querySelectorAll('[data-t]').forEach(a=>a.setAttribute('aria-current',a.dataset.t===t?'page':'false'));
+
+ if(t==='brand'){document.querySelector('#b-per [data-v="'+(cur==='MTD'?'YTD':cur)+'"]').click()}
+ document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));if(t==='overview'&&view==='map')panel();scrollTo({top:0,behavior:STATIC?'auto':'smooth'});cu(document.querySelector('.pane.on'))}
+document.querySelectorAll('.tabs a').forEach(a=>a.onclick=()=>go(a.dataset.t));
+document.addEventListener('click',e=>{
+ const link=e.target.closest('[data-go],[data-scroll]');if(!link)return;
+ const {go:page,scroll,to12,filter}=link.dataset;
+ if(page)go(page);if(link.id==='all7'){$('b-q').value='';$('b-prob').checked=false;refilter()}
+ if(to12==='newc')document.querySelector('#m-tabs [data-v=base]').click();
+ if(filter)document.querySelector('#m-tabs [data-v="'+filter+'"]').click();
+ if(scroll||to12)jump12(scroll||to12);
+});
+(function levers(){
+ const mini=(id,fn)=>fn($(id));
+ mini('lv1',s=>{const v=[18,23,23,22,21,18,21,23,24],L=6,R=194,T=6,B=40,x=i=>L+i*(R-L)/8,y=p=>B-(p-14)/(28-14)*(B-T);
+  el(s,'path',{d:'M'+v.map((p,i)=>x(i)+','+y(p)).join(' L')+` L${R},${B} L${L},${B} Z`,fill:'rgba(0,151,167,.16)'});
+  const pth=el(s,'path',{d:'M'+v.map((p,i)=>x(i)+','+y(p)).join(' L'),fill:'none',stroke:'#0097A7','stroke-width':2.5,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1,style:'animation:draw 1.4s ease-out both'});
+  el(s,'circle',{cx:x(8),cy:y(24),r:4,fill:'#0097A7'});});
+ mini('lv2',s=>{[['PMMA',18.1],['Hydrophilic',4.9],['Hydrophobic',16.7],['AT IOL',4.6]].forEach((f,i)=>{const y=i*11+2,w=f[1]/20*110;
+  el(s,'text',{x:0,y:y+8,'font-size':9,fill:'#4A5568'},f[0]);el(s,'rect',{x:62,y:y,width:w,height:8,rx:3,fill:'#1565C0',style:`transform-origin:62px;animation:grow .9s ${i*.1}s both`});el(s,'text',{x:66+w,y:y+8,'font-size':9,'font-weight':700,fill:'#1565C0'},'+'+f[1]+'%');});});
+ mini('lv3',s=>{[['Sampled',56,'#C0CEEE'],['Ordered',15,'#F9A825'],['Ordered qty',83,'#1B3A78']].forEach((f,i)=>{const y=i*15+2,w=f[1]/90*120;
+  el(s,'text',{x:0,y:y+9,'font-size':9,fill:'#4A5568'},f[0]);el(s,'rect',{x:58,y:y,width:w,height:11,rx:3,fill:f[2],style:`transform-origin:58px;animation:grow .9s ${i*.12}s both`});el(s,'text',{x:62+w,y:y+9,'font-size':9,'font-weight':700,fill:'#1A1A2E'},f[1]);});});
+ mini('lv4',s=>{[['Hydrophobic',2019],['Hydrophilic',1622],['PMMA',1385],['Disposable',156]].forEach((f,i)=>{const y=i*11+2,w=f[1]/2019*100;
+  el(s,'text',{x:0,y:y+8,'font-size':9,fill:'#4A5568'},f[0]);el(s,'rect',{x:62,y:y,width:w,height:8,rx:3,fill:'#1B3A78',style:`transform-origin:62px;animation:grow .9s ${i*.1}s both`});el(s,'text',{x:66+w,y:y+8,'font-size':9,'font-weight':700,fill:'#1B3A78'},f[1].toLocaleString('en-IN'));});});
+})();
+
+/* ===================== sub pages ===================== */
+const L=(v)=>'₹'+v.toFixed(1)+' L';
+/* ---- Products: Tableau Brand Wise rows [name, annual target, YTD target, YTD sales, quarter target, QTD sales, last year QTD, last year YTD] ---- */
+const BR=[['Hydrophobic',[
+  ['AT IOL (HPB)',[['Supraphob Regen',9.95,7.12,3.85,2.79,1.34,1.21,3.94],['Supraphob Regen Trifocal',5.99,4.28,2.30,1.65,1.14,.54,1.74],['Supraphob Toric',11.78,8.55,7.88,3.08,2.55,1.37,4.82],['Supraphob-Infocus',8.64,6.17,5.39,2.36,2.15,1.29,3.09],['Swiss Phob',20.60,14.98,8.22,5.87,3.58,3.15,8.41],['Swiss Phob Toric',3.38,2.40,1.78,.92,.78,.32,.90]]],
+  ['Monofocal (HPB)',[['Non Pre-Loaded Supraphob',51.18,35.71,29.45,14.57,12.19,12.87,33.07],['Superphob',46.56,34.16,29.43,12.02,10.06,8.01,26.45],['Supraphob BBY Lens',9.50,6.75,4.93,2.63,1.81,1.52,4.24],['Supraphob Lens - Preloaded',45.51,32.79,30.24,12.21,10.46,8.70,28.10],['Supraphob Multi Piece',.91,.67,.55,.25,.27,0,0]]]]],
+ ['Hydrophilic',[
+  ['AT IOL (HPL)',[['Multi-Diff Foldable',.46,.34,.40,.12,.11,.16,.48],['Multidiff Trifit Foldable',.17,.12,.04,.05,.04,.03,.07],['RIL Toric',1.88,1.34,.41,.50,.08,.13,.33],['RIL (Phakic)',.83,.58,.10,.23,.04,.04,.12]]],
+  ['Monofocal (HPL)',[['Acryfold',13.81,9.99,10.60,3.82,3.44,3.78,11.79],['CM-T Flex',.85,.62,.45,.23,.14,.11,.38],['Galaxy Fold',2.21,1.58,1.15,.60,.39,.40,1.37],['Heera Fold',0,0,.73,0,0,0,.29],['Naspro',8.89,6.45,4.39,2.38,1.38,1.66,4.93],['Naspro Bby Lens',.95,.69,.84,.27,.26,.27,.88]]]]],
+ ['PMMA',[['Rigid IOL',[['Galaxy',.01,.01,-.01,0,0,0,.02],['Heera Lens',0,0,.99,0,.01,0,.40],['Liberty Iris Claw Lens',.83,.61,.75,.22,.25,.23,.76],['Single Piece Appa Lens',3.60,2.67,3.98,.77,1.57,1.07,3.44],['Single Piece Liberty',3.55,2.52,2.80,.97,.89,.89,2.75],['Swiss Lens',.87,.63,.52,.23,.12,.28,.93]]]]],
+ ['Disposable system',[['Implants',[['Liberty Iris Retractor',.07,.05,.02,.02,.01,0,.02],['Liberty Rings',.05,.04,.03,.01,.01,.01,.04]]]]]];
+let bper='YTD',bOpen={},bAll=true;
+function bm(l,per){ // metrics of a tuple or an aggregated tuple
+ const ytd=per==='YTD',s=ytd?l[3]:l[5],plan=ytd?l[2]:l[4]*.83,py=ytd?l[7]:l[6],ann=ytd?l[1]:l[4];
+ return{s,plan,py,ann,pct:plan>0.005?s/plan*100:null,gap:s-plan,gr:py>0.05?(s/py-1)*100:null,prog:ann>0.005?s/ann*100:null};
+}
+const agg=ls=>ls.reduce((a,l)=>a.map((v,i)=>i?v+l[i]:v),['',0,0,0,0,0,0,0]);
+function brand(){
+ const q=($('b-q').value||'').toLowerCase(),prob=$('b-prob').checked,out=[];let delay=0;
+ const need=m=>(m.pct!==null&&m.pct<80)||(m.gr!==null&&m.gr<-5);
+ const row=(cls,key,name,t,kids)=>{const m=bm(t,bper),open=bAll?bOpen[key]!==false:bOpen[key]===true;
+  const col=m.pct===null?'#C0CEEE':m.pct>=100?'#1565C0':m.pct>=80?'#F57C00':m.pct>=60?'#F57C00':'#C62828',w=m.pct===null?0:Math.min(m.pct,150)/150*100;
+  const g=m.gr===null?'<span class="sub">n/a</span>':`<span class="gchip ${m.gr>=0?'u':'d'}">${m.gr>=0?'▲':'▼'} ${Math.abs(Math.round(m.gr))}%</span>`;
+  return `<div class="btr ${cls} ${kids&&open?'open':''}" data-key="${key}" style="animation-delay:${(delay++)*12}ms"><span class="nm" style="padding-left:${cls==='f'?0:cls==='g'?16:34}px">${kids?'<i class="car">▶</i>':''}${name}</span>
+   <span class="r mono">${m.s.toFixed(2)}</span>
+   <span class="pb" title="${m.pct===null?'no target':Math.round(m.pct)+'% of plan'}">${m.pct===null?'':`<i style="width:${w}%;background:${col};animation-delay:${delay*8}ms"></i><u style="left:${100/150*100}%"></u><span>${Math.round(m.pct)}%</span>`}</span>
+   <span class="r mono" style="color:${m.gap<0?'#C62828':'#1565C0'}">${m.gap>=0?'+':'−'}${Math.abs(m.gap).toFixed(2)}</span>
+   <span class="r">${g}</span>
+   <span title="${m.prog===null?'':Math.round(m.prog)+'% of the '+(bper==='YTD'?'annual':'quarter')+' target'}">${m.prog===null?'':`<span class="ab"><i style="width:${Math.min(m.prog,100)}%"></i></span>`}</span></div>`};
+ let tot=[],worst=null,best=null,fast=null;
+ BR.forEach(f=>{const groups=f[1][0][1][0]&&Array.isArray(f[1][0][1][0])?f[1]:[[f[0],f[1][0][1]]]; });
+ // normalise: family -> groups -> leaves
+ const FAMS=BR.map(f=>({n:f[0],groups:f[1].map(g=>({n:g[0],leaves:g[1]}))}));
+ FAMS.forEach(f=>f.groups.forEach(g=>g.leaves.forEach(l=>{tot.push(l);const m=bm(l,bper);
+  if(m.pct!==null&&(!worst||m.gap<worst.m.gap))worst={n:l[0],m};if(m.pct!==null&&(!best||m.gap>best.m.gap))best={n:l[0],m};if(m.gr!==null&&m.s>=1&&(!fast||m.gr>fast.m.gr))fast={n:l[0],m};})));
+ const gt=bm(agg(tot),bper);
+ out.push(row('f','all','All IOL',agg(tot),false));
+ FAMS.forEach(f=>{const fl=[].concat(...f.groups.map(g=>g.leaves)),fk='f'+f.n;let kids=[];
+  f.groups.forEach(g=>{const gk=fk+g.n,ls=g.leaves.filter(l=>{const m=bm(l,bper);return(!q||l[0].toLowerCase().includes(q))&&(!prob||need(m))});
+   if(!ls.length)return;const gopen=bAll?bOpen[gk]!==false:bOpen[gk]===true;
+   const gl=[row('g',gk,g.n,agg(g.leaves),true)];if(gopen)ls.forEach(l=>gl.push(row('l',gk+l[0],l[0],l,false)));kids.push(...gl);});
+  if(!kids.length)return;out.push(row('f',fk,f.n,agg(fl),true));if(bAll?bOpen[fk]!==false:bOpen[fk]===true)out.push(...kids);});
+ $('bt').innerHTML=out.join('')+(out.length===1?'<p>No products match. Clear the search or turn off the filter.</p>':'');
+ $('brandNote12').textContent=`${D[bper].name} to date · This report totals ₹${f2(gt.s)} Cr. The overview shows ₹${f2(D[bper].tot.s)} Cr. Check which products each report includes before comparing totals.`;
+
+ $('b-ann').textContent=bper==='YTD'?'Yearly goal reached':'Quarter goal reached';
+ document.querySelectorAll('#bt .btr[data-key]').forEach(r=>{const k=r.dataset.key;if(k==='all')return;if(!r.classList.contains('f')&&!r.classList.contains('g'))return;r.onclick=()=>{const cur=bAll?bOpen[k]!==false:bOpen[k]===true;bOpen[k]=!cur;bAll=bAll;brand()}});
+ $('bins').innerHTML=[['bad','Biggest gap to goal',`${worst.n} is ₹${f2(-worst.m.gap)} Cr behind (${Math.round(worst.m.pct)}% of plan).`],['good','Most above goal',`${best.n} is ₹${f2(best.m.gap)} Cr ahead of plan (${Math.round(best.m.pct)}%).`],['good','Fastest growth among products over ₹1 Cr',`${fast.n} is up ${Math.round(fast.m.gr)}% against last year.`]].map(i=>`<div class="ins ${i[0]}"><span class="dot"></span><span><span class="k">${i[1]}</span>${i[2]}</span></div>`).join('');
+}
+document.querySelectorAll('#b-per button').forEach(b=>b.onclick=()=>{bper=b.dataset.v;document.querySelectorAll('#b-per button').forEach(x=>x.classList.toggle('on',x===b));brand()});
+function refilter(){bAll=true;bOpen={};$('b-exp').textContent='Collapse all';brand()}
+$('b-prob').onchange=refilter;$('b-q').oninput=refilter;
+$('b-exp').onclick=()=>{const collapse=$('b-exp').textContent==='Collapse all';bOpen={};if(collapse){bAll=false;$('b-exp').textContent='Expand all'}else{bAll=true;$('b-exp').textContent='Collapse all'}brand()};
+
+/* ---- Customers: Tableau Detailed Customer Analysis (Zone-1 rows shown) [customer, owner, [[sub group, last year ₹L, this year ₹L]]] ---- */
+const MOVE={
+ exp:{title:'Customers who bought more',col:'#1565C0',rows:[
+  ['Agarwal’s Health Care – Shed','TBM Premkumar · ABM Rajakannan',[['Naspro',5.60,11.16],['Superphob',3.69,13.36],['Supraphob Lens - Preloaded',15.46,21.43],['Liberty Iris Claw Lens',.01,.03]]],
+  ['Swamy Eye Hospital, Vizianagaram','TBM Raju AA · ABM Balakrishna',[['Acryfold',1.22,2.31],['Swiss Phob',5.20,17.94],['Supraphob Lens - Preloaded',5.24,8.60]]],
+  ['The Chief of Govt. Pharmacy','TBM Jagadeesh · ABM V Venkat',[['Single Piece Appa Lens',5.26,20.09]]],
+  ['Sankara Nethralaya, Nungambakkam','TBM Prem Kumar · ABM V Venkat',[['Supraphob Toric',.86,2.09],['Single Piece Liberty',13.39,16.23]]],
+  ['Eye Foundation Ltd','TBM Arunkumar S · ABM V Venkat',[['Acryfold',1.67,1.85],['Supraphob Toric',4.19,6.90],['Supraphob Lens - Preloaded',7.39,7.87]]],
+  ['Eye Foundation Ltd – Tirunelveli','TBM Premkumar · ABM Rajakannan',[['Acryfold',1.65,2.35],['Supraphob Toric',11.03,13.98]]],
+  ['Agarwal Health Care, Vishakapatnam','TBM Raju AA · ABM Balakrishna',[['Superphob',16.55,16.67],['Supraphob Lens - Preloaded',4.37,4.96]]]]},
+ con:{title:'Customers who bought less',col:'#F57C00',rows:[
+  ['Eye Foundation Ltd (184678)','TBM Arunkumar S · ABM V Venkat',[['Acryfold',2.73,2.00],['Supraphob Regen',10.43,-1.57],['Swiss Phob',.20,-.24],['Supraphob Lens - Preloaded',17.19,-.59]]],
+  ['Sankar Foundation, Visakhapatnam','TBM Raju AA · ABM Balakrishna',[['Acryfold',19.72,16.98],['Naspro',2.78,2.76],['Supraphob Toric',6.72,1.20],['Swiss Phob',1.50,.33],['Superphob',4.67,.75],['Supraphob BBY Lens',2.56,.57],['Supraphob Lens - Preloaded',10.09,2.36],['Single Piece Appa Lens',.64,.61]]],
+  ['Pushpagiri Vitreo Retina Institute','TBM Raju AA · ABM Balakrishna',[['Acryfold',19.76,11.37],['CM-T Flex',1.28,.59],['Naspro',.94,.68],['Superphob',.63,.29],['Supraphob Lens - Preloaded',.48,.33]]]]},
+ chu:{title:'Customers who stopped buying',col:'#C62828',rows:[
+  ['Taraka Rama Medical & General Stores','TBM Karthik Siva · ABM Balakrishna',[['Acryfold',.87,0],['Supraphob-Infocus',.40,0],['Swiss Phob',6.37,0],['Non Pre-Loaded Supraphob',2.62,0],['Superphob',2.35,0],['Supraphob BBY Lens',.43,0],['Single Piece Liberty',.01,0]]],
+  ['KC Eye Care, Srikakulam','TBM Raju AA · ABM Balakrishna',[['Liberty Rings',.03,0],['Acryfold',.01,0],['Naspro',.20,0],['Swiss Phob',.20,0],['Superphob',.39,0],['Supraphob BBY Lens',5.61,0]]],
+  ['The District Drug Warehouse','TBM Arunkumar S · ABM V Venkat',[['Heera Fold',1.76,0],['Heera Lens',2.63,0]]]]}};
+const DEG={buckets:[['Hydrophobic',2482,103592,67907,35685,364,57097,31671,25426],['Hydrophilic',1855,88267,60746,27521,344,54675,30230,24445],['PMMA',1040,31008,18250,12758,110,16033,8426,7607],['Disposable system',20,205,92,113,1,130,36,94]],
+ rows:[['Samba Siva Rao, Hyderabad','Hydrophobic family · Zone-1','TBM Aravind Ka.',104,57],['Agarwal’s Health Care, Himayatnagar','Zone-1','TBM Shekar Ra.',316,269],['Ashish Holani','Hydrophobic','TBM patil wk',45,0],['Ravishankar','Zone-1','TBM Shekar Ra.',114,78],['Maxivision Eye Hospitals, Begumpet','Zone-1','TBM Satheesh',49,15],['Ramkumar','Zone-1','TBM Satheesh',51,17],['Abhijit Gore','Hydrophobic','TBM patil wk',26,-1],['Amit Pedgaonkar','Hydrophilic','TBM Ajit San.',131,105],['Altaf, Hyderabad','Zone-1','TBM Aravind Ka.',59,35]]};
+let mtab='exp';const openM={};
+function moves(){
+ const mv=mtab!=='base';$('mv').style.display=mv?'':'none';$('mbase').style.display=mv?'none':'';if(!mv)return;
+ const box=$('mlist');let ins=[];
+ if(mtab==='deg'){
+  const B=DEG.buckets,tc=B.reduce((a,b)=>a+b[1]+b[5],0),tq=B.reduce((a,b)=>a+b[4]+b[8],0);
+  $('mins').innerHTML=[['bad','Customers buying fewer units',`${tc.toLocaleString('en-IN')} customer–family pairs are down; ${tq.toLocaleString('en-IN')} units lost against last year.`],['warn','Hydrophobic is the biggest',`${(B[0][1]+B[0][5]).toLocaleString('en-IN')} customers, ${(B[0][4]+B[0][8]).toLocaleString('en-IN')} units fewer.`],['warn','Most are small drops',`${B.reduce((a,b)=>a+b[1],0).toLocaleString('en-IN')} of ${tc.toLocaleString('en-IN')} are down by less than 50: they can still be saved.`]].map(i=>`<div class="ins ${i[0]}"><span class="dot"></span><span><span class="k">${i[1]}</span>${i[2]}</span></div>`).join('');
+  const mx=Math.max(...B.map(b=>b[4]+b[8]));
+  box.innerHTML='<div class="sect" style="margin-top:0">Units lost by family and size of drop (this year to last year)</div>'+B.map((b,i)=>`<div class="fr" style="grid-template-columns:130px 1fr 150px;animation-delay:${i*70}ms"><span class="nm">${b[0]}</span><span class="bb" style="height:16px;display:flex"><i style="width:${b[4]/mx*100}%;background:#F57C00;animation-delay:${i*70+150}ms"></i><i style="width:${b[8]/mx*100}%;background:#C62828;animation-delay:${i*70+250}ms"></i></span><strong style="font-size:12px">${(b[4]+b[8]).toLocaleString('en-IN')} units · ${(b[1]+b[5]).toLocaleString('en-IN')} cust.</strong></div>`).join('')
+   +'<div class="legend"><span style="--c:#F57C00">Down by less than 50%</span><span style="--c:#C62828">Down 50–100%</span></div><div class="sect">Customers losing the most units</div>'
+   +DEG.rows.slice().sort((a,b)=>(b[3]-b[4])-(a[3]-a[4])).map((r,i)=>`<div class="mr" style="animation-delay:${i*50}ms"><div class="row1" style="grid-template-columns:28px minmax(180px,1.3fr) 1.4fr 130px"><span class="rk">${i+1}</span><span><div class="nm">${r[0]}</div><div class="sb">${r[1]} · ${r[2]}</div></span><span class="bb"><i style="width:${(r[3]-r[4])/50*100}%;background:#C62828;animation-delay:${i*50+200}ms"></i></span><strong>${r[3]} → ${r[4]} units</strong></div></div>`).join('');
+  $('msrc').textContent='Selected buyers. Units bought since April compared with the same dates last year.';return;}
+ const M=MOVE[mtab],rows=M.rows.map(r=>({n:r[0],o:r[1],l:r[2],ly:r[2].reduce((a,x)=>a+x[1],0),ty:r[2].reduce((a,x)=>a+x[2],0)})).map(r=>({...r,d:r.ty-r.ly})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+ const tot=rows.reduce((a,r)=>a+r.d,0),mx=Math.max(...rows.map(r=>Math.abs(r.d))),top=rows[0];
+ const txt={exp:['good','Extra sales',`These ${rows.length} customers bought ₹${Math.abs(tot).toFixed(1)} L more than last year.`,'Biggest gainer',`${top.n} (+₹${top.d.toFixed(1)} L).`],con:['warn','Lower sales',`These ${rows.length} customers bought ₹${Math.abs(tot).toFixed(1)} L less than last year.`,'Biggest drop',`${top.n} (−₹${Math.abs(top.d).toFixed(1)} L).`],chu:['bad','Lost',`${rows.length} customers bought ₹${Math.abs(tot).toFixed(1)} L last year and nothing this year.`,'Biggest loss',`${top.n} (−₹${Math.abs(top.d).toFixed(1)} L).`]}[mtab];
+ $('mins').innerHTML=[[txt[0],txt[1],txt[2]],[mtab==='exp'?'good':'bad',txt[3],txt[4]],['warn','What to do',mtab==='exp'?'Ask what worked and whether another product would help.':mtab==='con'?'Ask why orders fell. Check price, stock and service before suggesting a fix.':'Ask why they stopped and what would bring them back.']].map(i=>`<div class="ins ${i[0]}"><span class="dot"></span><span><span class="k">${i[1]}</span>${i[2]}</span></div>`).join('');
+ box.innerHTML=rows.map((r,i)=>{const k=mtab+i,open=openM[k];
+  return `<div class="mr ${open?'open':''}" data-k="${k}" style="animation-delay:${i*50}ms"><div class="row1"><span class="rk">${i+1}</span><span><div class="nm">${r.n}</div><div class="sb">${r.o}</div><div class="chips">${r.l.slice(0,3).map(x=>`<i class="tagv">${x[0]}</i>`).join('')}${r.l.length>3?`<i class="tagv">+${r.l.length-3} more</i>`:''}</div></span>
+   <span class="bb"><i style="width:${Math.abs(r.d)/mx*100}%;background:${M.col};animation-delay:${i*50+200}ms"></i></span><strong style="color:${M.col}">${r.d>=0?'+':'−'}₹${Math.abs(r.d).toFixed(1)} L</strong><span class="car">▶</span></div>
+   <div class="det"><div class="dl2 h"><span>Product</span><span class="r">Last year</span><span class="r">This year</span><span>Change</span><span class="r"></span></div>${r.l.map(x=>{const d=x[2]-x[1];return `<div class="dl2"><span>${x[0]}</span><span class="r">${x[1].toFixed(2)}</span><span class="r">${x[2].toFixed(2)}</span><span class="pb" style="height:10px"><i style="width:${Math.min(Math.abs(d)/Math.max(...r.l.map(y=>Math.abs(y[2]-y[1])),.01)*100,100)}%;background:${d>=0?'#1565C0':'#C62828'}"></i></span><span class="r" style="color:${d>=0?'#1565C0':'#C62828'}">${d>=0?'+':'−'}${Math.abs(d).toFixed(2)}</span></div>`}).join('')}<div class="sub" style="margin-top:4px">₹ lakh, this year to date against last year to date. Click the row again to close.</div></div></div>`}).join('');
+ box.querySelectorAll('.mr').forEach(r=>r.querySelector('.row1').onclick=()=>{openM[r.dataset.k]=!openM[r.dataset.k];r.classList.toggle('open')});
+ $('msrc').textContent='Selected Zone-1 customers. Open a name for sales by product in ₹ lakh.';
+}
+document.querySelectorAll('#m-tabs button').forEach(b=>b.onclick=()=>{mtab=b.dataset.v;document.querySelectorAll('#m-tabs button').forEach(x=>x.classList.toggle('on',x===b));moves()});
+
+/* ---- Customer base: Tableau User Base ---- */
+const UBM=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],UBC=[4931,4546,4514,4938,4812,4922,4797,4673,4863],UBP=[5287,4938,4812,4965,4989,4951,5071,5155,5566];
+let ubi=8;
+function userBase(){
+ $('ubm').innerHTML=UBM.map((m,i)=>`<button data-i="${i}" class="${i===ubi?'on':''}">${m}</button>`).join('');
+ $('ubm').querySelectorAll('button').forEach(b=>b.onclick=()=>{ubi=+b.dataset.i;userBase()});
+ const cy=UBC[ubi],py=UBP[ubi],kept=Math.round(Math.min(cy,py)*.88),nw=cy-kept,lost=py-kept;
+ const bar=(v,c)=>`<span class="bb" style="height:14px"><i style="width:${v/6000*100}%;background:${c};animation-delay:.1s"></i></span>`;
+ $('ub').innerHTML=`<div class="mrow" style="grid-template-columns:repeat(4,1fr)"><div class="mk"><b>${py.toLocaleString('en-IN')}</b><span>bought in ${UBM[ubi]} last year</span></div><div class="mk"><b>${kept.toLocaleString('en-IN')}</b><span>still buying (kept)</span></div><div class="mk"><b style="color:#1565C0">+${nw.toLocaleString('en-IN')}</b><span>new or returned</span></div><div class="mk"><b style="color:#C62828">−${lost.toLocaleString('en-IN')}</b><span>not buying this ${UBM[ubi]}</span></div></div>`
+  +`<div class="sub">${cy.toLocaleString('en-IN')} customers bought in ${UBM[ubi]} this year, ${cy>=py?'up':'down'} ${Math.abs(cy-py).toLocaleString('en-IN')} on last year. The counts for new, returning and lost buyers are estimates.</div>`
+  +(ubi===0?`<div class="sect">April, from the page (partial list)</div><div class="legend" style="flex-direction:column;gap:4px;align-items:flex-start"><span style="--c:#C62828">Bought last April, not this April: Dinkar Ghuge · J.F. Ajmera Rotary Eye Hospital · JIIUS Indian Institute of Medical Science · Kishan D. Lakhamawar · Kishan Deshmukh</span><span style="--c:#1565C0">New this April: Amit Pedgaonkar · Anand Vaijwade, Parbhani · Ganesh Niras · Guruprasad Eye Hospital</span></div>`:`<div class="sub" style="margin-top:6px">The customer names for ${UBM[ubi]} load with the full build; April is shown from the page.</div>`);
+}
+
+/* ---- Prices: Tableau ASP page ---- */
+const ASPD={Overall:[[746,567,752,627,706,774,718,792,894],[726,710,521,753,715,669,635,728,699]],PMMA:[[158,118,134,118,125,143,129,126,150],[155,138,114,146,145,129,120,148,127]],Hydrophilic:[[334,299,327,316,338,344,322,348,341],[323,336,318,328,333,321,330,326,325]],Hydrophobic:[[1379,1652,1746,1712,1591,1367,1423,1526,1577],[1390,1539,1463,1424,1278,1261,1201,1325,1351]],'AT IOL':[[6526,6560,6709,6517,6591,6241,6553,6833,6817],[6339,6863,6536,6444,6468,6588,6733,6522,6517]]};
+function aspPage(){
+ const fams=['Hydrophobic','Hydrophilic','PMMA','AT IOL'],g=$('aspgrid');g.innerHTML='';
+ const wins={};fams.forEach(f=>{const [c,p]=ASPD[f];wins[f]=c.filter((v,i)=>v>p[i]).length;});
+ fams.forEach((f,fi)=>{const [c,p]=ASPD[f],dec=(c[8]/p[8]-1)*100,card=document.createElement('div');card.className='card asp';
+  card.innerHTML=`<div class="chead"><div><h2>${f}</h2><p class="hint">December · ₹${c[8].toLocaleString("en-IN")} per lens vs ₹${p[8].toLocaleString("en-IN")} last year</p></div><div style="text-align:right"><b style="font-size:20px;color:${dec>=0?'#2E7D32':'#C62828'}">${dec>=0?'▲':'▼'} ${Math.abs(dec).toFixed(1)}%</b><div class="sub">in December · higher in ${wins[f]} of 9 months</div></div></div><svg viewBox="0 0 440 184" width="100%"></svg>`;
+  g.appendChild(card);const s=card.querySelector('svg'),mn=0,mx=Math.max(...c,...p)*1.06,L0=8,R0=432,B0=140,T0=14,w=(R0-L0)/9,y=v=>B0-(v-mn)/(mx-mn)*(B0-T0);
+  UBM.forEach((m,i)=>{const cx=L0+w*i+w/2;
+   el(s,'rect',{x:cx-12,y:y(p[i]),width:10,height:B0-y(p[i]),fill:'#C0CEEE',rx:2});
+   el(s,'rect',{x:cx+1,y:y(c[i]),width:10,height:B0-y(c[i]),fill:'#1B3A78',rx:2,style:`transform-origin:${cx+6}px ${B0}px;animation:grow .001s both;animation:pop .6s ${i*.05}s both`});
+   el(s,'text',{x:cx,y:B0+14,'text-anchor':'middle','font-size':10.5,fill:'#4A5568'},m);
+   const d=(c[i]/p[i]-1)*100;el(s,'text',{x:cx,y:y(Math.max(c[i],p[i]))-4,'text-anchor':'middle','font-size':9,'font-weight':700,fill:d>=0?'#2E7D32':'#C62828'},(d>=0?'+':'')+Math.round(d)+'%');});
+  el(s,'text',{x:L0,y:180,'font-size':10,fill:'#8A96A8'},'Dark blue is this year. Light blue is last year.');});
+ const hyd=(ASPD.Hydrophobic[0][8]/ASPD.Hydrophobic[1][8]-1)*100;
+ $('pins').innerHTML=[['good','Hydrophobic price is up',`${wins.Hydrophobic} of 9 months above last year; December is ${hyd.toFixed(1)}% higher.`],['warn','Check PMMA prices',`Above last year in only ${wins.PMMA} of 9 months: check discounting.`],['warn','AT IOL dipped in May, September and October',`Down against last year in those months; December is back up ${((ASPD['AT IOL'][0][8]/ASPD['AT IOL'][1][8]-1)*100).toFixed(1)}%.`]].map(i=>`<div class="ins ${i[0]}"><span class="dot"></span><span><span class="k">${i[1]}</span>${i[2]}</span></div>`).join('');
+ const CA=[['Brosch Pharma Pvt Ltd',8.79,1255,700],['Tanda Eye Hospital',8.36,1194,700],['Modern Eye Care',8.12,1153,703.9],['Shree Dwarikadheesh',7.13,1074,663.9],['Shroff’s Charitable',4.80,1397,343.62],['Shree Santram',4.99,2169,230.19],['Netaji Eye Hospital',2.11,2110,100],['Vimal Ramkrishna',1.82,1819,100],['Avishkar Surgical',2.28,2268,100.35]];
+ $('casp').innerHTML=`<div class="cs" style="border-top:0;color:var(--muted);font-size:11px"><span>Customer</span><span class="r">Sales</span><span class="r">Units</span><span>Price</span><span class="r">₹ per unit</span></div>`+CA.map((r,i)=>`<div class="cs"><span>${r[0]}</span><span class="r">${r[1]}L</span><span class="r">${r[2].toLocaleString('en-IN')}</span><span class="bb" style="height:10px;border-radius:5px;background:var(--pale);overflow:hidden"><i style="display:block;height:100%;width:${r[3]/720*100}%;background:${r[3]<150?'#F57C00':'#1565C0'};animation:grow .8s ${i*.05}s both;transform-origin:left"></i></span><span class="r">${r[3].toFixed(2)}</span></div>`).join('')+'<div class="sub" style="margin-top:8px">Netaji, Vimal and Avishkar buy about 2,000 units each at ₹100; Brosch and Tanda buy about 1,200 at ₹700. Check whether these are different families before treating it as a pricing gap.</div>';
+}
+
+/* ---- Samples: Tableau IOL Sample Details ---- */
+function samplesPage(){
+ const Z={given:{'Zone-4':39,'Zone-1':15,'Zone-2':11,'Zone-5':10,'Zone-6':10,'Zone-3':2},sampled:{'Zone-4':21,'Zone-1':12,'Zone-2':7,'Zone-5':7,'Zone-6':7,'Zone-3':2},act:{'Zone-4':7,'Zone-2':4,'Zone-1':2,'Zone-6':2,'Zone-3':0,'Zone-5':0}};
+ const f=$('fun'),S=[['Samples given',87,'#C0CEEE'],['Buyers given samples',56,'#2A4F9F'],['Buyers who ordered',15,'#F9A825'],['Quantity ordered',83,'#1B3A78']];
+ f.innerHTML='<div class="trial12"><strong>15 of 56 buyers ordered</strong><span>27%</span></div><div class="strip12" aria-hidden="true">'+Array.from({length:56},(_,i)=>'<i class="'+(i<15?'ordered':'')+'"></i>').join('')+'</div><p>Each mark is one buyer. Dark blue means they ordered. The other 41 have yet to order.</p><div class="sub">The team gave out 87 samples. Buyers ordered 83 units.</div>';
+ const s=$('zact'),Zs=Object.keys(Z.sampled).map(z=>[z,Z.act[z],Z.sampled[z]]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]);
+ Zs.forEach((z,i)=>{const pc=Math.round(z[1]/z[2]*100),y=i*24;el(s,'text',{x:0,y:y+15,'font-size':12,'font-weight':600,fill:'#1A1A2E'},z[0]);el(s,'rect',{x:70,y:y+3,width:260,height:16,rx:4,fill:'#EEF2FB'});
+  if(pc)el(s,'rect',{x:70,y:y+3,width:260*pc/100,height:16,rx:4,fill:pc>=30?'#0097A7':'#F57C00',style:`transform-origin:70px;animation:grow .9s ${i*.08}s both`});
+  el(s,'text',{x:338,y:y+16,'font-size':12,'font-weight':700,fill:pc?'#1A1A2E':'#C62828'},pc+'%');el(s,'text',{x:376,y:y+16,'font-size':11,fill:'#8A96A8'},z[1]+' of '+z[2]);});
+ const T=[['Sudhakar Tichkule','AT IOL Specialist · Zone-4',5,3,3,12],['Vilas Deshmukh','AT IOL Manager · Zone-4',3,3,1,1],['Gnanavel Shanmugam','AT IOL Specialist · Zone-1',3,3,1,1],['Naveenkumar Mokkadu','AT IOL Manager · Zone-1',7,5,1,4],['Yash Rai','AT IOL Specialist · Zone-5',3,2,0,0],['Suresh gs','AT IOL Manager · Zone-1',1,1,0,0]];
+
+ $('team').innerHTML=`<div class="tm2 h"><span>Team member</span><span class="r">Samples</span><span class="r">Sampled</span><span class="r">Ordered</span><span>Ordered %</span></div>`+T.map((t,i)=>{const pc=Math.round(t[4]/t[3]*100);return `<div class="tm2"><span><b>${t[0]}</b><div class="sub">${t[1]}</div></span><span class="r">${t[2]}</span><span class="r">${t[3]}</span><span class="r">${t[4]}</span><span class="bb" style="height:12px;border-radius:6px;background:var(--pale);position:relative;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:${pc>=50?'#0097A7':'#F57C00'};animation:grow .8s ${i*.06}s both;transform-origin:left"></i></span></div>`}).join('')+'<div class="sub" style="margin-top:8px">Sudhakar’s sampled customers all ordered; Yash Rai’s have not. Worth asking what he does differently.</div>';
+ const N=[['Svaesam Health, Chennai','Supraphob-Infocus','Gnanavel Shanmugam',6],['Arumuga Nainar, Pondicherry','Swiss Phob Toric','Gnanavel Shanmugam',14],['Suryakumar, Madurai','Swiss Phob','Naveenkumar Mokkadu',12],['Rafa Medicals, Madurai','Swiss Phob Toric','Naveenkumar Mokkadu',12],['Balamurugan V, Trichy','Supraphob-Infocus','Naveenkumar Mokkadu',12],['Amol Ashokrao, Nashik','Supraphob-Infocus','Vilas Deshmukh',13],['Jamuna Sewa, Varanasi','Supraphob Regen','Yash Rai',8],['Sathiya, Vellore','Swiss Phob','Suresh gs',7],['K.K. Agarwal, Allahabad','Multidiff Trifit','Yash Rai',1]].sort((a,b)=>b[3]-a[3]);
+ teamPanel(T,N);
+ $('notord').innerHTML=N.map((n,i)=>`<div class="no" style="animation:fadeUp .4s ${i*.04}s both"><span><b>${n[0]}</b></span><span>${n[1]}</span><span class="sub">${n[2]}</span><span style="text-align:right"><i class="tagv ${n[3]>=10?'r':n[3]>=7?'a':''}">${n[3]} ${n[3]===1?'day':'days'}</i></span></div>`).join('')+'<div class="srcnote">Rows from the Tableau sample table (partial list). Days counted to 15 December.</div>';
+ $('sins').innerHTML=[['bad','Zone-5 and Zone-3: no orders','Zone-5 sampled 7 customers and Zone-3 sampled 2: none have ordered yet.'],['good','Zone-2 leads','4 of 7 sampled customers ordered (57%), against 27% overall.'],['warn','Five listed accounts have waited over 10 days','Call these buyers first. Ask how the trial went.']].map(i=>`<div class="ins ${i[0]}"><span class="dot"></span><span><span class="k">${i[1]}</span>${i[2]}</span></div>`).join('');
+}
+
+document.querySelectorAll('a[data-t],a[data-go],.lv[data-go]').forEach(a=>{a.tabIndex=0;a.setAttribute('role','button');a.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();a.click()}}});
+function zoneChart(){
+ const {d,s}=brief(),z=d.zone.map(([n,x,y],i)=>[n,y,x,ZPLAN[cur][i]*ZEXP[cur]]),max=Math.max(...z.flatMap(r=>r.slice(1)));
+ const colors=['#C0CEEE','#1b3a78','#1565C0'];
+ const groups=z.map(([name,...vals],i)=>{
+ const gap=vals[1]-vals[2];
+ return `<g transform="translate(${i*123+5},0)">${vals.map((v,j)=>`<rect x="${j*36+4}" y="${183-v/max*150}" rx="3" width="31" height="${v/max*150}" fill="${colors[j]}"/><text x="${j*36+19}" y="${176-v/max*150}" font-size="10">${f2(v)}</text>`).join('')}<text x="56" y="205" font-weight="bold">${name}</text><text x="56" y="224" fill="${gap<0?'#C62828':'#2E7D32'}">${sg(gap)}</text></g>`
+ }).join('');
+ const worst=z.map(r=>[r[0],r[2]-r[3]]).sort((a,b)=>a[1]-b[1])[0];
+ const mix=FAM.map((n,i)=>[n,prods(cur).filter(p=>p.f===i).reduce((a,p)=>a+p.s,0)]),total=mix.reduce((a,r)=>a+r[1],0);
+ $('regional').innerHTML=`<div class="card"><h2>How does each zone compare?</h2><p class="hint">${d.name} to date · ₹ crore. Below each zone, − means short and + means above goal.</p><div class="key">${['Last year','This year','Plan to date'].map((v,i)=>`<span style="--dot:${colors[i]}">${v}</span>`).join('')}</div><div style="overflow:auto"><svg viewBox="0 0 750 235" style="min-width:610px;width:100%" text-anchor="middle" font-size="13" fill="#1A1A2E" role="img" aria-label="Zone comparison in crore">${[33,83,133,183].map(y=>`<path d="M0 ${y}H750" stroke="#DDE3EF" stroke-dasharray="4 4"/>`).join('')}${groups}</svg></div><button class="link6" data-jump="zones">Explore ${worst[0]} by area →</button></div>
+ <div class="card"><h2>Which families drive sales?</h2><p class="hint">${d.name} to date · Share of sales from listed products</p>${familyPie(mix)}<p class="sub">Based on ₹${f2(total)} Cr in product rows. ${Math.abs(total-s)>.005?'The difference from overall sales is ₹'+f2(Math.abs(total-s))+' Cr.':''}</p></div>`;
+ $('regional').querySelector('button').dataset.zone=worst[0].split('-')[1]-1;
+}
+function familyPie(items){
+ const total=items.reduce((sum,[,v])=>sum+v,0);
+ if(!total)return '<p>No sales in this period.</p>';
+ const colors=['#1B3A78','#0097A7','#F9A825'],tau=2*Math.PI;
+ const point=(a,r)=>[100+r*Math.sin(a),100-r*Math.cos(a)];
+ let start=0;
+ const slices=items.map(([name,v],i)=>{
+  const share=v/total,end=start+share*tau,mid=(start+end)/2;
+  const [x,y]=point(mid,share<.09?76:share<.25?68:48);
+  const d='M100 100 L'+point(start,96)+' A96 96 0 '+(share>.5?1:0)+' 1 '+point(end,96)+' Z';
+  start=end;
+  return `<path d="${d}" fill="${colors[i]}" stroke="white" stroke-width="1.7" stroke-linejoin="round"><title>${name} · ₹${f2(v)} Cr · ${f1(100*share)}%</title></path><text x="${x}" y="${y}" dy=".35em" font-size="${share<.09?10:share<.25?12:16}" font-weight="bold" fill="${i===2?'#132D5E':'white'}">${f1(share*100)}%</text>`;
+ }).join('');
+ return `<div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="Sales by product family, ${cur}">${slices}</svg><div class="key">${items.map(([name,v],i)=>`<span style="--dot:${colors[i]}">${name}<b>${f1(v/total*100)}% · ₹${f2(v)} Cr</b></span>`).join('')}</div></div>`;
+}
+function ringChart(items){
+ const total=items.reduce((a,r)=>a+r[1],0),colors=['#1B3A78','#0097A7','#F9A825'];let angle=0;
+ return `<div class="donut"><svg viewBox="0 0 180 180" aria-hidden="true">${items.map(([n,v],i)=>{const arc=v/total*100,offset=angle;angle+=arc;return `<circle cx="90" cy="90" r="76" fill="none" stroke="${colors[i]}" stroke-width="21" pathLength="100" transform="rotate(-90 90 90)" stroke-dasharray="${Math.max(arc-.55,0)} 100" stroke-dashoffset="${-offset}"/>`}).join('')}<circle cx="90" cy="90" r="58" stroke="#DDE3EF" fill="#F4F6FB"/><text x="90" y="89" font-size="20" font-weight="bold">₹${f2(total)}</text><text x="90" y="109" font-size="12">Cr sales</text></svg><div class="key">${items.map(([n,v],i)=>`<span style="--dot:${colors[i]}">${n}<b>${f1(100*v/total)}% · ₹${f2(v)} Cr</b></span>`).join('')}</div></div>`;
+}
+function teamPanel(T,N){
+ function show(name,late=false){
+ $('teamList').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(T[i][0]===name)));
+ $('late12').setAttribute('aria-pressed',String(late));
+ $('callTitle').textContent=late?'Waiting over 10 days':name?'Calls for '+name:'All listed calls';
+ $('calls').innerHTML=N.filter(r=>(!name||r[2]===name)&&(!late||r[3]>10)).map(r=>`<div class="no"><strong>${r[0]}</strong><span>${r[1]}</span><span>${r[2]}</span><b class="${r[3]>10?'dn':''}">${r[3]} days</b></div>`).join('')||'<p>No calls for this person in the list.</p>';
+ }
+ $('teamList').innerHTML=T.map(([n,job,given,count,ordered])=>`<button><strong>${n}</strong><small>${job}</small><b>${ordered} of ${count} ordered</b><progress value="${ordered}" max="${count}"></progress></button>`).join('');
+ $('teamList').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{show(T[i][0]);$('calls').scrollIntoView({block:'center'})});
+ $('late12').onclick=()=>show(null,true);$('allCalls').onclick=()=>show();show()
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-jump]');if(!b)return;
+ const k=b.dataset.jump;
+ if(k==='pending'){go('team');$('late12').click();jump12('calls');return}
+ go('overview');
+ if(k==='recover'){document.querySelector('#ftabs [data-f=save]').click();$('focuscard').scrollIntoView();return}
+ const zones=k==='zones';
+ document.querySelector(zones?'#c-lens [data-v=place]':'#c-lens [data-v=prod]').click();
+ document.querySelector('#c-base [data-v=plan]').click();document.querySelector('#c-view [data-v=list]').click();
+ if(zones)document.querySelector('#fchips [data-f="'+b.dataset.zone+'"]').click();
+ $('c-lens').closest('.card').scrollIntoView();
+});
+document.querySelector('.dl').onclick=()=>{
+ const lines=[['Product','Sales Cr','Goal reached','Gap Cr','Change vs last year'],...[...document.querySelectorAll('#bt .btr')].map(r=>[...r.children].slice(0,5).map(el=>el.textContent.replace(/[▶▲]/g,'').replace('▼','-').replace('−','-').trim()))];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='IOL-'+bper+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+function jump12(id){
+ const el=$(id);if(!el)return;
+ const dest=['calls','sum','sup','newc','atiol','casp'].includes(id)?el.closest('.card'):el;
+ dest.setAttribute('tabindex','-1');dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});
+}
+const tips12={
+ brand:['Start with the biggest gap. Check stock before asking the team to sell more.','Check stock','act','sup'],
+ customers:['Pick a buyer to see which products changed. Ask about price, stock and delivery.','See smaller orders','customers','','con'],
+ price:['Compare similar lenses. A higher average can mean buyers chose a more expensive lens.','See buyer prices','','casp'],
+ samples:['Zone-2 won orders from 4 of 7 buyers. Ask how the team followed up and try it in Zones 3 and 5.','See calls','team'],
+ act:['Start with the ₹0.9 Cr in orders waiting over 30 days. Check stock and agree on a delivery date.','See contracts','','contracts12'],
+ team:['Ask how the trial went. Agree on the next step and a date for the next call.','Oldest calls','','calls']
+};
+$('more').lastElementChild.id='contracts12';
+Object.entries(tips12).forEach(([key,[tip,label,page,scroll,filter]])=>{
+ let slot=$('orderTip');
+ if(key!=='act'){
+ const head=document.querySelector('[data-pane="'+key+'"] .phead');
+ slot=document.createElement('div');slot.className='tip6';head.after(slot);
+ }
+ slot.innerHTML=icon('pace')+'<div><b>Next step</b><span>'+tip+'</span></div><button '+(page?'data-go="'+page+'" ':'')+(scroll?'data-scroll="'+scroll+'" ':'')+(filter?'data-filter="'+filter+'" ':'')+'>'+label+' →</button>';
+ if(key==='team')slot.querySelector('button').onclick=()=>$('late12').click();
+ if(key==='samples')slot.querySelector('button').onclick=()=>$('allCalls').click();
+});
+const dlg=document.createElement('dialog');
+dlg.id='meeting12';dlg.setAttribute('aria-labelledby','meetingTitle');document.body.appendChild(dlg);
+$('brief12').onclick=()=>{
+ const {s,py,gap,a,b,change,d,expected}=brief(),z=regionPriority();
+ const lines=[
+ ['Zone lead',z.zone+' is ₹'+f2(z.miss)+' Cr short.','Which orders can ship this week? Agree on a delivery date for each one.','See areas','zones'],
+ ['Product team',a.n+' and '+b.n+' are ₹'+f2(-a.gap-b.gap)+' Cr below goal together.','Check available stock. Which buyers can we supply first?','Review products','gaps'],
+ ['Sales team','Regular buyers spent ₹'+f2(Math.abs(change))+' Cr '+(change<0?'less':'more')+' than last year.','Which buyers ordered less? Pick three to call and record the reason.','See buyers','recover'],
+ ['December trials','Five listed buyers have waited over 10 days.','Ask each buyer what they need before placing an order. Agree on the next call.','See calls','pending']];
+ dlg.innerHTML=`<header><div class="pair"><small>ONEVIEW &nbsp; / &nbsp; 15 DEC 2026</small><button id="close12" aria-label="Close meeting notes">×</button></div><h2 id="meetingTitle">IOL sales meeting</h2><p>${d.name} to date · Sales of ₹${f2(s)} Cr are ${f2((s/py-1)*100)}% above last year and ₹${f2(Math.abs(gap))} Cr ${gap>0?'below':'above'} the goal of ₹${f2(expected)} Cr.</p></header>
+ ${lines.map(([owner,what,ask,label,key],i)=>`<section><i>0${i+1}</i><div><small>${owner}</small><strong>${what}</strong><p>${ask}</p><button data-jump="${key}" data-zone="${z.i}">${label} →</button></div></section>`).join('')}
+ <footer><span>Sample figures · Review each report separately. Product, zone and customer gaps overlap.</span><button id="print12">Print notes</button></footer>`;
+ $('close12').onclick=()=>dlg.close();$('print12').onclick=()=>window.print();
+ dlg.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>dlg.close());dlg.showModal();dlg.scrollTop=0;
+};
+document.querySelectorAll('h2[data-note]').forEach(h=>{h.removeAttribute('data-note')});
+document.querySelectorAll('.tabs a').forEach((a,i)=>{a.insertAdjacentHTML('afterbegin',icon(['chart','product','customer','pace','samples','plan','customer'][i]));});
+document.querySelector('[data-t=overview]').setAttribute('aria-current','page');
+const names12={brand:'Products',customers:'Customers',price:'Prices',samples:'Samples',team:'Team calls',act:'Orders & stock',overview:'Overview'};
+function updateNav12(){
+ const page=document.querySelector('.pane.on').dataset.pane;
+ $('phoneNav12').value=page;
+}
+$('tabs').insertAdjacentHTML('beforebegin','<div class="phone12"><label for="phoneNav12">Go to</label><select id="phoneNav12">'+Object.entries(names12).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select><button data-go="overview">Overview</button></div>');
+$('phoneNav12').onchange=e=>go(e.target.value);
+const oldGo12=go;go=function(t){oldGo12(t);updateNav12()};updateNav12();
+document.querySelectorAll('.tabs a').forEach(a=>a.onclick=()=>go(a.dataset.t));
+function mark12(){
+ document.querySelectorAll('.seg button,.ftabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on'))));
+ document.querySelectorAll('#bt .btr.f:not([data-key=all]),#bt .btr.g,#mlist [data-k] .row1').forEach(r=>{
+ r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-expanded',String(r.closest('.btr,.mr').classList.contains('open')));
+ r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const k=r.dataset.key;r.click();if(k)[...$('bt').children].find(c=>c.dataset.key===k)?.focus({preventScroll:true})}};
+ });
+}
+document.addEventListener('click',()=>queueMicrotask(mark12));
+$('b-q').addEventListener('input',mark12);
+queueMicrotask(mark12);
+render();outlook();focusRows();brand();moves();userBase();aspPage();samplesPage();cu(document.body);
+</script>
+<button id="top12" hidden aria-label="Back to top">↑ Top</button><script>
+const top12=document.getElementById('top12');
+top12.onclick=()=>{window.scrollTo(0,0);document.querySelector(innerWidth<=950?'#phoneNav12':'.tabs .on').focus({preventScroll:true})};
+window.addEventListener('scroll',()=>{top12.hidden=scrollY<550},{passive:true});
+</script><script id="ov-orders">
+/* Open orders by age. Bands are the FG Stock service's; figures are illustrative.
+   No age picked  = the card shows every age, and Download asks the user first.
+   All ages       = every band picked: Download works at once and the file gets an extra Age column.
+   Some ages      = Download works at once, no Age column. */
+(function(){
+ const B=[{k:'0-30',l:'0–30 days',o:62,v:4.50,c:'#1565C0'},{k:'31-90',l:'31–90 days',o:9,v:0.50,c:'#2A4F9F'},{k:'91-180',l:'91–180 days',o:4,v:0.25,c:'#F9A825'},{k:'181-365',l:'181–365 days',o:2,v:0.10,c:'#F57C00'},{k:'365+',l:'Over 365 days',o:1,v:0.05,c:'#C62828'}];
+ const FAMS=[['Hydrophobic',.72,'#1B3A78'],['Hydrophilic',.20,'#0097A7'],['PMMA',.08,'#F9A825']];
+ const ROWS=[['SO/26/04412','Rana Eye Hospital','Appasamy Associates Pvt Ltd','2026-12-08','2026-12-22','Partly delivered','Supraphob Lens - Preloaded','+21.0 D',200,640000,'0-30',7],
+  ['SO/26/04398','Sant Kabir Eye Hosp, UP','Appasamy Associates Pvt Ltd','2026-12-03','2026-12-19','Not delivered','Superphob','+20.5 D',150,468000,'0-30',12],
+  ['SO/26/04377','Eye Foundation Limited','Appasamy Associates Pvt Ltd','2026-11-28','2026-12-18','Not delivered','Supraphob Toric','+19.0 D',90,612000,'0-30',17],
+  ['SO/26/04351','Brosch Pharma Pvt Ltd','Appasamy Associates Pvt Ltd','2026-11-22','2026-12-15','Partly delivered','Swiss Phob','+22.5 D',120,540000,'0-30',23],
+  ['SO/26/04330','Tanda Eye Hospital','Appasamy Associates Pvt Ltd','2026-11-17','2026-12-10','Not delivered','Non Pre-Loaded Supraphob','+20.0 D',180,396000,'0-30',28],
+  ['SO/26/04102','Modern Eye Care','Appasamy Associates Pvt Ltd','2026-10-14','2026-11-05','Partly delivered','Naspro','+21.5 D',60,138000,'31-90',62],
+  ['SO/26/04077','Jawaharlal Rohatgi Memorial Eye','Appasamy Associates Pvt Ltd','2026-09-29','2026-10-30','Not delivered','Acryfold','+22.0 D',75,112500,'31-90',77],
+  ['SO/26/03655','Shree Dwarikadheesh Netra','Appasamy Associates Pvt Ltd','2026-07-30','2026-08-30','Partly delivered','Swiss Phob Toric','+19.5 D',40,210000,'91-180',138],
+  ['SO/25/09021','Pankaj Anantwar','Appasamy Associates Pvt Ltd','2026-03-04','2026-04-01','Not delivered','Single Piece Liberty','+22.0 D',30,60000,'181-365',286],
+  ['SO/24/11870','Taraka Rama Medical & General Stores','Appasamy Associates Pvt Ltd','2025-09-12','2025-10-10','Not delivered','Liberty Iris Claw Lens','+20.0 D',20,44000,'365+',459]];
+ const ALL=B.map(b=>b.k);let sel=new Set();const $=id=>document.getElementById(id);
+ const cr=v=>'₹'+(v>=1?v.toFixed(1):v.toFixed(2))+' Cr',short=b=>b.l.replace(' days','');
+ function render(){
+  const none=sel.size===0,all=sel.size===B.length,bs=none?B:B.filter(b=>sel.has(b.k)),tot=bs.reduce((a,b)=>a+b.v,0),ord=bs.reduce((a,b)=>a+b.o,0);
+  $('oo-age').innerHTML='<button type="button" data-k="all" class="'+(all?'on':'')+'">All ages</button>'+B.map(b=>'<button type="button" data-k="'+b.k+'" class="'+(!all&&sel.has(b.k)?'on':'')+'">'+short(b)+'</button>').join('');
+  $('oo-total').textContent=cr(tot);
+  $('oo-sub').textContent='open orders · '+(none?'every age, none picked yet':all?'all ages':ord+' aged '+bs.map(short).join(', ')+' days');
+  $('oo-agebar').innerHTML=bs.map(b=>'<span title="'+b.l+': '+cr(b.v)+'" style="width:'+(b.v/tot*100)+'%;background:'+b.c+'"></span>').join('');
+  $('oo-agekey').innerHTML=bs.map(b=>'<span style="--c:'+b.c+'">'+short(b)+' · '+cr(b.v)+'</span>').join('');
+  $('oo-fambar').innerHTML=FAMS.map(f=>'<span style="width:'+(f[1]*100)+'%;background:'+f[2]+'"></span>').join('');
+  $('oo-famkey').innerHTML=FAMS.map(f=>'<span style="--c:'+f[2]+'">'+f[0]+' '+cr(tot*f[1])+'</span>').join('');
+  const over=bs.filter(b=>b.k!=='0-30').reduce((a,b)=>a+b.v,0);
+  $('oo-over').innerHTML=over>0?'<b>'+cr(over)+' has been waiting over 30 days.</b> Ask what is holding up billing.':'All of these orders were placed in the last 30 days.';
+  $('oo-note').innerHTML=none?'<b>No age picked yet.</b> Pick the ages you want, or choose All ages. Download Excel will ask you.':all?'<b>All ages:</b> the Excel has one extra column, <b>Age</b> (age band and days since the order).':'<b>Selected ages only:</b> the Excel has no Age column, because every row is in the range you chose.';
+ }
+ function save(keys){
+  const chosen=new Set(keys),all=chosen.size===B.length,lab=Object.fromEntries(B.map(b=>[b.k,b.l]));
+  const head=['Order','Customer','Company','Order date','Delivery date','Delivery status','Product','Variant','Open qty','Open value (INR)'].concat(all?['Age']:[]);
+  const rows=ROWS.filter(r=>chosen.has(r[10])).map(r=>r.slice(0,10).concat(all?[lab[r[10]].replace(' days','')+' days · '+r[11]]:[]));
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"',csv='﻿'+[head].concat(rows).map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='open-orders-SAMPLE'+(all?'-all-ages':'-selected-ages')+'.csv';document.body.appendChild(a);a.click();a.remove();
+  $('oo-note').innerHTML='<b>Sample file saved</b> ('+rows.length+' rows'+(all?', with the Age column':', no Age column')+'). The real file comes from the FG Stock open-orders list.';
+ }
+ /* the message shown when Download is pressed with no age picked */
+ const dlg=document.createElement('div');dlg.id='oo-dlg';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-labelledby','oo-dt');
+ dlg.innerHTML='<div class="box"><h3 id="oo-dt">Which ages do you want in the Excel?</h3><p>You have not picked an age yet. Tick the ages you want, or download all ages. The all-ages file has an extra <b>Age</b> column.</p><div class="opts" id="oo-opts"></div><div class="acts"><button type="button" class="gbtn" id="oo-cancel">Cancel</button><span class="grow"></span><button type="button" class="sbtn" id="oo-all">Download all ages</button><button type="button" class="pbtn" id="oo-pick" disabled>Download picked ages</button></div></div>';
+ document.body.appendChild(dlg);
+ function openDlg(){$('oo-opts').innerHTML=B.map(b=>'<label><input type="checkbox" value="'+b.k+'"> '+b.l+'<small>'+cr(b.v)+' · '+b.o+' orders</small></label>').join('');$('oo-pick').disabled=true;dlg.classList.add('on');const f=$('oo-opts').querySelector('input');f&&f.focus()}
+ function closeDlg(){dlg.classList.remove('on');$('oo-xls').focus()}
+ $('oo-opts').addEventListener('change',()=>{$('oo-pick').disabled=!$('oo-opts').querySelector('input:checked')});
+ $('oo-cancel').onclick=closeDlg;dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg.classList.contains('on'))closeDlg()});
+ $('oo-all').onclick=()=>{sel=new Set(ALL);render();closeDlg();save(ALL)};
+ $('oo-pick').onclick=()=>{const k=Array.from($('oo-opts').querySelectorAll('input:checked')).map(i=>i.value);sel=new Set(k);render();closeDlg();save(k)};
+ $('oo-age').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;
+  if(k==='all')sel=sel.size===B.length?new Set():new Set(ALL);else{sel.has(k)?sel.delete(k):sel.add(k)}render()});
+ $('oo-xls').addEventListener('click',()=>{sel.size?save(Array.from(sel)):openDlg()});
+ render();
+})();
+</script>
+<script id="ov-notes">
+/* How each figure is worked out. IDs (O1, P1, C1 ...) are the rows of handover/2026-12-17-iol-segment-performance-data-map.md. */
+const OV_NOTES=[{"s": "#status12", "id": "O1", "how": "Compares this year's IOL sales so far with the same days last year, and says \"below goal\" when sales are lower than the goal for this date.", "src": "Calculated from O3, O4 and O5. No source of its own.", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#ptiles", "id": "O2", "how": "Month starts on the 1st of the month, Quarter on the first day of the financial quarter (April, July, October, January), Year on 1 April. Every period ends yesterday (India date), because the figures are loaded overnight. Each is compared with the same dates one year earlier.", "src": "The period rule already in One View: sales_head/period.py (resolve), with fiscal helpers in shared/fiscal.py.", "st": "derived", "lab": "Calculated from other figures"}, {"s": ".bluePanel .sales>div@0", "id": "O3", "how": "Adds up the invoiced value (credit notes taken off) of all IOL products sold in India in the period.", "src": "ov.sales_head_sales: sum of inr_subtotal_signed where product_segment = 'IOL'. Already limited to Domestic, Zone-1 to Zone-6, from 1 April 2025.", "st": "ready", "lab": "Available today"}, {"s": ".bluePanel .lift", "id": "O4", "how": "This year's sales ÷ sales on the same days last year − 1.", "src": "ov.sales_head_sales (same sum, last fiscal year's dates).", "st": "ready", "lab": "Available today"}, {"s": ".bluePanel .sales>div@1", "id": "O5", "how": "Goal so far = the sales target for the months gone, plus the share of the current month that has passed. Short of goal = goal so far − sales. Full target = the whole year's target.", "src": "Targets: ov.pulse_sales_target (targets stored in the same shape as sales) or ov.sales_head_employee_targets (target_revenue by sub group, month, zone, area).", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": ".bluePanel .track", "id": "O6", "how": "The bar is sales so far ÷ the full-year target. The white mark is where sales should be today (goal so far ÷ full-year target).", "src": "Calculated from O3 and O5.", "st": "derived", "lab": "Calculated from other figures"}, {"s": ".bluePanel .track+.pair", "id": "O7", "how": "Sales so far ÷ full-year target, and the number of days from the data date to 31 March.", "src": "Calculated from O3, O5 and the data date.", "st": "derived", "lab": "Calculated from other figures"}, {"s": ".call8", "id": "O8", "how": "Picks the zone furthest below its own goal for this date (zone goal so far − zone sales).", "src": "ov.sales_head_sales by m_zone; zone goals from the target source in O5.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": ".compare8", "id": "O9", "how": "Daily sales: December 1–15 total ÷ 15 days against November total ÷ 30 days. Total: December so far against December last year to the same day.", "src": "ov.sales_head_sales summed by tran_date.", "st": "ready", "lab": "Available today"}, {"s": "#priorities article", "id": "O10", "how": "Product team: the two products furthest behind goal. Sales team: how much more or less regular customers bought. Field team: how many sampled buyers have not ordered, and how long they have waited.", "src": "From P1 (products), O12 (customers) and S1 (samples).", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#sum>div", "id": "O11", "how": "Each customer is compared with the same days last year. New buyers = sales from customers who bought nothing last year. Regular buyers = the net change among customers who bought in both years (and customers who stopped). Total change = this year − last year.", "src": "Customer totals by delivery customer from ov.sales_head_sales. Needs one row per customer and period.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#views;.card:has(#sum) h2", "id": "O12", "how": "What changed? shows each group's change in ₹ Cr. Share of sales shows how much of this year's sales came from each group. Step by step walks from last year's sales to this year's: lost, bought less, bought more, new.", "src": "All from N3. Checks: last year + lost + less + more + new must equal this year exactly.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#gaps7 .head7 h2;#c-lens button;#c-base button;#c-view button", "id": "O13", "how": "Ranks each product (or each area, grouped by zone) by how far it is from its goal for this date, or from last year. The bar is the gap in ₹ Cr. The percentage is sales ÷ goal. Boxes show size by sales and colour by the same gap.", "src": "Sales: ov.sales_head_sales by product_sub_group or m_zone / m_area. Goal: target source in O5 at the same grain.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#fchips .fc", "id": "O14", "how": "The total gap of all the products (or areas) in the group. Click one to see only that group.", "src": "Sum of the O13 rows of the group.", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#story7", "id": "O15", "how": "Short by = sum of all gaps. Below goal adds the products under goal; Above goal adds those over. The sentence names the two largest shortfalls.", "src": "Sum of O13 rows.", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#regional .card h2@0", "id": "O16", "how": "Three bars per zone: sales on the same days last year, sales so far this year, and the zone's goal for this date. The number under the zone is the gap to goal.", "src": "ov.sales_head_sales by m_zone; goal from O5.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#regional .card h2@1", "id": "O17", "how": "Each family's share of IOL sales in the period: family sales ÷ total of the listed products.", "src": "ov.sales_head_sales by product_family (Hydrophobic, Hydrophilic, PMMA, Disposable system).", "st": "ready", "lab": "Available today"}, {"s": ".levers .lv@0", "id": "O18", "how": "AT IOL sales ÷ all IOL sales for the month. The line shows the share in each month since April.", "src": "ov.sales_head_sales: product_group of the two AT IOL groups (\"AT IOL(HPB)\", \"AT IOL(HPL)\") ÷ all product_segment = 'IOL'.", "st": "ready", "lab": "Available today"}, {"s": ".levers .lv@1", "id": "O19", "how": "Average selling price = sales ÷ units sold, for Hydrophobic lenses in the month, compared with the same month last year.", "src": "ov.sales_head_sales: sum(inr_subtotal_signed) / sum(inv_quantity) for product_family = 'Hydrophobic'.", "st": "ready", "lab": "Available today"}, {"s": ".levers .lv@2", "id": "O20", "how": "Of the buyers who received a sample this month, how many then placed an order. 15 ÷ 56.", "src": "Source of samples not yet found (see S1).", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": ".levers .lv@3;.card:has(#newc) h2", "id": "O21", "how": "Customers who bought a family this year and did not buy that family in the previous 12 months, counted for each family.", "src": "Needs customer × family history (N3).", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#focuscard h2;#ftabs button", "id": "O22", "how": "Buying less and Stopped buying: customers ranked by how much sales fell against last year. Offer another product: customers buying Hydrophobic but little or no AT IOL. Waiting for an order: sampled buyers with no order yet. Each row adds the owner, the last visit, any overdue payment, machines installed and trial orders.", "src": "Ranking from N3. Owner: ov.sales_head_sales people codes with ov.pulse_sf_employee. Last visit: ov.sales_head_market_visits. Overdue: ov.sales_head_collection_invoices (IOL: 90 days). Machines: ov.sales_head_customer_assets. Trials: ov.sales_head_trial_orders.", "st": "new", "lab": "Needs a new monthly view"}, {"s": ".bth span", "id": "P1", "how": "Sales: IOL sales of the product in the period. Goal reached: sales ÷ goal for this date. Gap: sales − goal. vs last year: change against the same days last year. Yearly goal reached: sales ÷ the full year (or quarter) target. Family and group rows add up their products.", "src": "Sales: ov.sales_head_sales by product_family, product_group, product_sub_group. Targets: O5 source, by sub group.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#b-per", "id": "P2", "how": "Quarter to date uses 83% of the full quarter target (days gone ÷ days in quarter). Big gaps means sales under 80% of goal, or down more than 5% on last year.", "src": "Rules written by the design; day counts from the data date.", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#brandNote12", "id": "P3", "how": "The listed products add up to a little more than the overall IOL sales. The difference is lines that sit outside the listed products (for example negative or unlisted lines).", "src": "Tableau Brand Wise page (screenshot) against its own grand total.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#m-tabs button@0", "id": "C1", "how": "Each customer's sales this year to date against the same days last year, by product. Bought more and Bought less show the change in ₹ lakh; Stopped buying shows customers with last year's sales and none this year. Click a customer to see the products behind it.", "src": "Customer × sub group sales from ov.sales_head_sales; names and owners from ov.pulse_customer and ov.pulse_sf_employee.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#m-tabs button@3", "id": "C2", "how": "Customers who bought fewer units than last year, grouped by how big the drop is, with the customers who lost the most units listed.", "src": "Units: ov.sales_head_sales inv_quantity per customer and family, this year to date against last.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#m-tabs button@4;.card:has(#tc) h2", "id": "C3", "how": "Largest customers by sales in the period, with the change from last year.", "src": "ov.sales_head_sales summed by account_id.", "st": "ready", "lab": "Available today"}, {"s": "#users;.card:has(#users) h2", "id": "C4", "how": "The number of different customers that bought in each month, this year against the same month last year. The figure on each bar is the difference.", "src": "ov.sales_head_sales: count of distinct account_id per month.", "st": "ready", "lab": "Available today"}, {"s": "#ubcard h2", "id": "C5", "how": "For a chosen month: customers who bought last year and again this year (kept), customers who bought only this year (new), and customers who bought only last year (lost).", "src": "Needs customer × month presence for two years.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#aspgrid .card h2", "id": "R1", "how": "Average selling price = sales ÷ units sold, for the family in each month. The percentage above each bar compares it with the same month last year.", "src": "ov.sales_head_sales: sum(inr_subtotal_signed) / sum(inv_quantity) by product_family (AT IOL by product_group) and month.", "st": "ready", "lab": "Available today"}, {"s": "#atiol;.card:has(#atiol) h2", "id": "R2", "how": "AT IOL sales ÷ IOL sales for each month (bar label), and the same share inside each family for December.", "src": "ov.sales_head_sales by product_group and product_family.", "st": "ready", "lab": "Available today"}, {"s": "#casp;.card:has(#casp) h2", "id": "R3", "how": "Each customer's December sales ÷ units. Compare only customers buying the same type of lens: a family mix makes prices look different when they are not.", "src": "ov.sales_head_sales by account_id, ideally also by product_family.", "st": "ready", "lab": "Available today"}, {"s": ".trial12;.card:has(#fun) h2", "id": "S1", "how": "Samples given = sample deliveries in the period. Buyers given samples = different customers among them. Buyers who ordered = those customers who then placed an order. Quantity = units they ordered.", "src": "Not yet identified in One View. Likely Odoo sale orders of a \"Sample\" type (silver Odoo copies), following the same pattern as ov.sales_head_trial_orders (order type \"Trial order\", then later orders by the same customer and product).", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#zact", "id": "S2", "how": "For each zone: buyers who ordered ÷ buyers given samples.", "src": "From N5, by the customer's zone.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": ".card:has(#team) h2", "id": "S3", "how": "For each AT IOL team member: samples given, buyers sampled, buyers who ordered, and ordered %.", "src": "From N5 with the employee from ov.pulse_sf_employee (name, profile).", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": ".card:has(#notord) h2", "id": "S4", "how": "Sampled buyers with no order yet, oldest first. Days = data date − sample date. Ten days or more is flagged.", "src": "From N5.", "st": "probe", "lab": "Source or rule to be confirmed"}, {"s": "#more .card h2@0", "id": "X1", "how": "Orders promised to customers that are not fully delivered, valued at the value still to deliver. Only IOL products.", "src": "FG Stock service: GET /api/orders/board?segment=IOL&level=band (totals.open_value). Alternative inside One View: ov.pulse_open_orders_sum.", "st": "service", "lab": "Available today (FG Stock service)"}, {"s": "#oo-age;#more .card .stk@0", "id": "X2", "how": "Open orders grouped by how many days ago the order was placed: 0–30, 31–90, 91–180, 181–365 and over 365 days. Choose one or more bands, or All ages. Until a choice is made the card shows every age. The total, the family split and the Excel file follow the choice.", "src": "FG Stock service: every /api/orders/* route takes age as a list (leave it out for all ages); the board's ages[] always lists every band for the whole scope.", "st": "service", "lab": "Available today (FG Stock service)"}, {"s": "#more .card .stk@1", "id": "X3", "how": "Open value split into Hydrophobic, Hydrophilic and PMMA by the family of each product on the order.", "src": "FG Stock service: GET /api/orders/board?segment=IOL&level=product (or the pending_lines of GET /api/orders/list), with each product's family taken from GET /api/fg-products?segment=IOL (product_id → family_name).", "st": "service", "lab": "Available today (FG Stock service)"}, {"s": "#more .card h2@1", "id": "X4", "how": "For the five products furthest behind goal: how much finished stock is available, and how many days it lasts at the recent sales rate. Plenty of stock but behind goal points to demand; little stock points to supply.", "src": "FG Stock service: GET /api/fg-products?segment=IOL (available_qty, sellable_qty, with family_name, group_name, subgroup_name on every row, so adding up per sub group is direct) and GET /api/fg-coverage/products?grain=product (itemId = product_id, daysOnHand, averageDailySales, coverageStatus; thresholds 15 / 60 / 90 days).", "st": "service", "lab": "Available today (FG Stock service)"}, {"s": "#more .card h2@2;#outlook", "id": "X5", "how": "Expected sales for the rest of the year come from the planning (S&OP) forecast. The dashed bar is the sales needed each month to reach the yearly target: (target − sales so far) ÷ months left.", "src": "sandop.forecast_entries (quantity per sheet, product and stage) × a unit price per product from the last months' sales (ov.sales_head_sales); needed line from the target in O5.", "st": "new", "lab": "Needs a new monthly view"}, {"s": "#more .card h2@3", "id": "X6", "how": "Accounts that signed a contract to buy IOL: what they bought since the contract started ÷ the value they committed to.", "src": "ov.sales_head_versa_contracts (committed value for AT IOL and IOL, start and end dates) against ov.sales_head_sales for the same account since contract_start_date.", "st": "derived", "lab": "Calculated from other figures"}, {"s": "#oo-xls", "id": "X7", "how": "Downloads the open orders for the ages chosen on the card, one row per order with its product lines. If no age has been chosen, a message asks the user to choose the ages, or to download all ages. When all ages are downloaded the file has an extra Age column (the order's age band and the days since the order); when specific ages are chosen that column is left out, because every row is in the chosen range.", "src": "One View builds the Excel (excel_response, recorded as DATA_DOWNLOADED) from the FG Stock service: GET /api/orders/list?segment=IOL&age=… (days_since_order, age_band, open_qty, open_value, pending_lines). The service's own GET /api/orders/lines.csv is one row per product line; check whether it carries an age column before using it.", "st": "service", "lab": "Available today (FG Stock service)"}, {"s": "#teamList button;.card:has(#teamList) h2", "id": "T1", "how": "Each team member's sampled buyers who ordered, and the buyers still waiting (days since the sample). Pick a person to see their calls.", "src": "From N5 with ov.pulse_sf_employee.", "st": "probe", "lab": "Source or rule to be confirmed"}];
+(function(){
+ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ function html(n){return '<span class="tid">'+n.id+'</span><span class="st st-'+n.st+'">'+esc(n.lab)+'</span><div class="t1"><b>How it is worked out</b><br>'+esc(n.how)+'</div><div class="t2"><b>Where it comes from</b><br>'+esc(n.src)+'</div>'}
+ function apply(){
+  OV_NOTES.forEach(n=>String(n.s).split(';').forEach(sel=>{
+   let idx=null;const m=sel.match(/^(.*)@(\d+)$/);if(m){sel=m[1];idx=+m[2]}
+   let list;try{list=Array.from(document.querySelectorAll(sel))}catch(e){return}
+   if(idx!==null)list=list[idx]?[list[idx]]:[];
+   const h=html(n);list.forEach(el=>{if(el.getAttribute('data-note')!==h){el.setAttribute('data-note',h)}el.classList.add('hasnote')})}))}
+ apply();
+ let t=null;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(apply,30)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body>
+</html>
